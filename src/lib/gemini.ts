@@ -96,6 +96,22 @@ function getAiClient(overrideKey?: string | null) {
 }
 
 export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english', overrideKey?: string | null) {
+  // Use our server-side API for secure production-grade processing when no custom key provided
+  if(typeof window !== 'undefined' && !overrideKey) {
+    try {
+      const response = await fetch('/api/transform', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input, mode, language })
+      });
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch (e) {
+      console.warn("Backend API not reachable or failed, falling back to client-side", e);
+    }
+  }
+
   const ai = getAiClient(overrideKey);
   
   const systemInstruction = `You are Mukhtalif AI, a deterministic system designed to ELIMINATE FREELANCE DISPUTES before they happen.

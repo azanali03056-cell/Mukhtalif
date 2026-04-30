@@ -64,6 +64,28 @@ async function startServer() {
     }
   });
 
+  // Transformation API - Secure Backend Processing
+  app.post('/api/transform', async (req, res) => {
+    const { input, mode, language } = req.body;
+    
+    if (!input) {
+      return res.status(400).json({ error: 'Input signal is required' });
+    }
+
+    try {
+      // Import the library dynamically to avoid loading client-side deps in node if any
+      const { transformChaos } = await import('./src/lib/gemini.js');
+      const response = await transformChaos(input, mode, language);
+      res.json(response);
+    } catch (error: any) {
+      console.error('Transformation API error:', error);
+      res.status(500).json({ 
+        error: error.message || 'Transformation failed',
+        type: error.message === 'QUOTA_EXCEEDED' ? 'QUOTA' : 'GENERIC'
+      });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -80,7 +102,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  app.listen(Number(PORT), '0.0.0.0', () => {
     console.log(` Mukhtalif Server ready at http://localhost:${PORT}`);
   });
 }

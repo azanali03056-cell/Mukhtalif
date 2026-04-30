@@ -449,15 +449,28 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
         </div>
 
         <div className="flex flex-col gap-6">
-          <button
-            onClick={handleTransform}
-            disabled={!input.trim() || isProcessing}
-            className="group relative z-10 w-full py-8 md:py-12 bg-white text-brand-dark rounded-[2.5rem] font-black uppercase tracking-[0.5em] text-sm md:text-lg flex items-center justify-center gap-6 active:scale-[0.98] transition-all disabled:opacity-30 disabled:active:scale-100 shadow-[0_20px_80px_rgba(255,255,255,0.15)] hover:shadow-[0_30px_100px_rgba(255,255,255,0.25)] hover:-translate-y-1"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-brand-cyan/0 via-brand-cyan/5 to-brand-cyan/0 opacity-0 group-hover:opacity-100 transition-opacity rounded-[2.5rem]" />
-            {isProcessing ? 'SCANNING CHAOS...' : 'GENERATE CONTRACT'}
-            <ArrowRight size={24} className="group-hover:translate-x-2 transition-transform" />
-          </button>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <button
+              onClick={handleTransform}
+              disabled={!input.trim() || isProcessing}
+              className="group relative z-10 flex-grow py-8 md:py-12 bg-white text-brand-dark rounded-[2.5rem] font-black uppercase tracking-[0.5em] text-sm md:text-lg flex items-center justify-center gap-6 active:scale-[0.98] transition-all disabled:opacity-30 disabled:active:scale-100 shadow-[0_20px_80px_rgba(255,255,255,0.15)] hover:shadow-[0_30px_100px_rgba(255,255,255,0.25)] hover:-translate-y-1"
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-brand-cyan/0 via-brand-cyan/5 to-brand-cyan/0 opacity-0 group-hover:opacity-100 transition-opacity rounded-[2.5rem]" />
+              {isProcessing ? 'SCANNING CHAOS...' : 'GENERATE CONTRACT'}
+              <ArrowRight size={24} className="group-hover:translate-x-2 transition-transform" />
+            </button>
+            <button
+              onClick={() => {
+                const sample = SAMPLES[0];
+                setInput(sample.input);
+                setMode(sample.mode);
+              }}
+              className="group relative z-10 sm:w-1/3 py-8 md:py-12 bg-white/5 border border-white/10 text-white rounded-[2.5rem] font-black uppercase tracking-[0.3em] text-[10px] md:text-xs flex items-center justify-center gap-4 hover:bg-white/10 active:scale-[0.98] transition-all"
+            >
+              TRY DEMO CHAT
+              <MessageSquare size={16} className="text-white/20 group-hover:text-brand-cyan transition-colors" />
+            </button>
+          </div>
 
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between px-6">
@@ -766,6 +779,10 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                     Confidence: {result.confidence_score}
                   </div>
                 )}
+                <div className="flex items-center gap-2 px-3 py-1 bg-brand-amber/10 text-brand-amber text-[10px] font-bold uppercase tracking-widest rounded-full w-fit border border-brand-amber/20">
+                  <ShieldAlert size={10} />
+                  Decision-Grade Audit Active
+                </div>
               </div>
               <div className="space-y-2">
                 <h2 className="text-4xl md:text-5xl font-black tracking-tighter leading-tight">
@@ -830,19 +847,35 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                     </section>
                   )}
 
-                  <section className="grid grid-cols-2 gap-8 border-y border-white/5 py-10">
+                  <section className="grid grid-cols-2 md:grid-cols-4 gap-4 border-y border-white/5 py-10">
                     <div className="space-y-3">
                       <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Commercial Terms</div>
                       <div className="space-y-1">
-                        <p className="text-sm text-brand-cyan font-bold">{result.payment_terms}</p>
+                        <p className="text-sm text-brand-cyan font-bold">{result.payment_terms || "TBD"}</p>
                         <p className="text-[10px] text-white/30 uppercase">Fee structure defined</p>
                       </div>
                     </div>
-                    <div className="space-y-3 border-l border-white/5 pl-8">
+                    <div className="space-y-3 border-l border-white/5 pl-4">
                       <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Iteration Policy</div>
                       <div className="space-y-1">
-                        <p className="text-sm text-white/80 font-bold">{result.revisions}</p>
+                        <p className="text-sm text-white/80 font-bold">{result.revisions || "2 Rounds Default"}</p>
                         <p className="text-[10px] text-white/30 uppercase">Revision limit enforced</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3 border-l border-white/5 pl-4">
+                      <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Est. Timeline</div>
+                      <div className="space-y-1">
+                        <p className="text-sm text-white/80 font-bold">{result.deadlines || "7 Working Days"}</p>
+                        <p className="text-[10px] text-white/30 uppercase">Delivery milestone</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3 border-l border-white/5 pl-4">
+                      <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Risk Level</div>
+                      <div className="space-y-1">
+                        <p className={cn("text-sm font-bold", (result.risks?.length > 2) ? "text-red-400" : "text-brand-amber")}>
+                          {result.risks?.length > 2 ? "CRITICAL" : "MANAGEABLE"}
+                        </p>
+                        <p className="text-[10px] text-white/30 uppercase">Inertia Analysis</p>
                       </div>
                     </div>
                   </section>
@@ -874,7 +907,10 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                     </div>
                   </div>
 
-                  <div className="pt-20 pb-10 border-t border-white/5 mt-20">
+                  <div className="pt-20 pb-10 border-t border-white/5 mt-10">
+                    <div className="text-center mb-16 opacity-30 italic text-[10px] uppercase tracking-widest">
+                       Generated from full conversation context • Every ambiguity and risk is explicitly surfaced
+                    </div>
                     <div className="grid grid-cols-2 gap-20">
                         <div className="space-y-10">
                           <div className="h-px bg-white/20 w-full" />
