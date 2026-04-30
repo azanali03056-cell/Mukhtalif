@@ -8,5 +8,8 @@ if (!firebaseConfig || !firebaseConfig.apiKey) {
 }
 
 const app = initializeApp(firebaseConfig);
+if (typeof window !== 'undefined') {
+  console.log("Firebase initialized for domain:", window.location.hostname);
+}
 export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId || 'default');
 export const auth = getAuth(app);

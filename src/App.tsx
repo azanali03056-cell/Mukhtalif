@@ -1488,12 +1488,27 @@ const SettingsPage = () => {
     audioFeed: false
   });
 
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const handleGoogleLogin = async () => {
+    setIsLoggingIn(true);
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
+      let errorMsg = "Login failed. Please try again.";
+      if (e.code === 'auth/unauthorized-domain') {
+        errorMsg = "Unauthorized Domain: This domain (" + window.location.hostname + ") is not listed in your Firebase project. Please add it to Authorized Domains in the Firebase Console (Authentication > Settings > Authorized Domains).";
+      } else if (e.code === 'auth/popup-blocked') {
+        errorMsg = "Popup Blocked: Please allow popups for this site to sign in with Google.";
+      } else if (e.code === 'auth/cancelled-popup-request' || e.code === 'auth/popup-closed-by-user') {
+        errorMsg = "Login was cancelled.";
+      } else if (e.message) {
+        errorMsg = `Login Failed: ${e.message}`;
+      }
+      alert(errorMsg);
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -1545,11 +1560,21 @@ const SettingsPage = () => {
             ) : (
               <button 
                 onClick={handleGoogleLogin}
-                className="w-full group relative p-[1px] rounded-3xl overflow-hidden bg-gradient-to-r from-brand-cyan to-brand-amber transition-all hover:shadow-[0_0_40px_rgba(0,229,255,0.2)]"
+                disabled={isLoggingIn}
+                className={cn(
+                  "w-full group relative p-[1px] rounded-3xl overflow-hidden bg-gradient-to-r from-brand-cyan to-brand-amber transition-all",
+                  isLoggingIn ? "opacity-50 cursor-not-allowed" : "hover:shadow-[0_0_40px_rgba(0,229,255,0.2)]"
+                )}
               >
                 <div className="bg-brand-dark px-6 md:px-10 py-6 rounded-3xl flex flex-col md:flex-row items-center justify-center gap-4 group-hover:bg-transparent transition-all">
-                  <Zap size={20} className="text-brand-cyan group-hover:text-brand-dark" />
-                  <span className="text-xs md:text-sm text-center md:text-left font-black uppercase tracking-[0.3em] group-hover:text-brand-dark">Sign in with Google</span>
+                  {isLoggingIn ? (
+                    <RefreshCw size={20} className="text-brand-cyan animate-spin" />
+                  ) : (
+                    <Zap size={20} className="text-brand-cyan group-hover:text-brand-dark" />
+                  )}
+                  <span className="text-xs md:text-sm text-center md:text-left font-black uppercase tracking-[0.3em] group-hover:text-brand-dark">
+                    {isLoggingIn ? "Establishing Neural link..." : "Sign in with Google"}
+                  </span>
                 </div>
               </button>
             )}
