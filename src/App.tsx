@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from
 import { AnimatePresence, motion } from 'motion/react';
 import { Home, History, Settings, Zap, Briefcase, GraduationCap, ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronLeft, Download, Share2, Trash2, Filter, ArrowUpDown, Check, MoreVertical, RefreshCw, XCircle } from 'lucide-react';
 import { db, auth } from './lib/firebase';
-import { onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
 import { collection, query, where, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, limit, startAfter, QueryDocumentSnapshot, writeBatch } from 'firebase/firestore';
 import { transformChaos, TransformationMode } from './lib/gemini';
 import { clsx, type ClassValue } from 'clsx';
@@ -83,7 +83,7 @@ const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
   );
 };
 
-const Layout = ({ children }: { children: React.ReactNode }) => {
+const Layout = ({ children, user }: { children: React.ReactNode, user: User | null }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -107,19 +107,42 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
             <Logo className="w-10 h-10 transition-transform group-hover:scale-110" glow />
             <div className="text-xl font-black tracking-tighter">MUKHTALIF <span className="text-[10px] text-white/20 ml-2 font-mono tracking-widest uppercase">v1.0.4-PRO</span></div>
           </div>
-          <div className="hidden md:flex gap-8">
-            {navItems.map((item) => (
-              <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-[0.2em] transition-all hover:text-brand-cyan",
-                  location.pathname === item.path ? "text-brand-cyan" : "text-white/40"
-                )}
+          <div className="flex items-center gap-8">
+            <div className="hidden md:flex gap-8">
+              {navItems.map((item) => (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={cn(
+                    "text-[10px] font-bold uppercase tracking-[0.2em] transition-all hover:text-brand-cyan",
+                    location.pathname === item.path ? "text-brand-cyan" : "text-white/40"
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            
+            {user && !user.isAnonymous && (
+              <button 
+                onClick={() => navigate('/settings')}
+                className="flex items-center gap-3 pl-6 border-l border-white/10 group"
               >
-                {item.label}
+                <div className="text-right hidden sm:block">
+                  <div className="text-[10px] font-black uppercase tracking-widest group-hover:text-brand-cyan transition-colors">{user.displayName?.split(' ')[0]}</div>
+                  <div className="text-[8px] text-white/20 uppercase tracking-tighter">Connected</div>
+                </div>
+                <div className="w-8 h-8 rounded-full border border-white/20 overflow-hidden group-hover:border-brand-cyan transition-all">
+                  {user.photoURL ? (
+                    <img src={user.photoURL} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <div className="w-full h-full bg-brand-cyan/20 flex items-center justify-center text-[10px] font-black text-brand-cyan">
+                      {user.displayName?.[0] || 'U'}
+                    </div>
+                  )}
+                </div>
               </button>
-            ))}
+            )}
           </div>
         </header>
 
@@ -227,7 +250,7 @@ const ProcessingView = ({ mode }: { mode: TransformationMode }) => {
 
 // --- Pages ---
 
-const HomePage = () => {
+const HomePage = ({ user }: { user: User | null }) => {
   const [input, setInput] = useState('');
   const [mode, setMode] = useState<TransformationMode>(TransformationMode.AUTO);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -255,9 +278,9 @@ const HomePage = () => {
       const { data: result, detectedMode } = response;
       
       // Save to Firebase in background (don't await)
-      if (auth.currentUser) {
+      if (user) {
         addDoc(collection(db, 'transformations'), {
-          userId: auth.currentUser.uid,
+          userId: user.uid,
           input,
           mode: detectedMode,
           requestedMode: mode,
@@ -882,7 +905,7 @@ function AIInsightsModule({ history }: { history: any[] }) {
   );
 }
 
-const HistoryPage = () => {
+const HistoryPage = ({ user }: { user: User | null }) => {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -911,7 +934,7 @@ const HistoryPage = () => {
   }, [selectedIds, isExporting]);
 
   const fetchHistory = async (isLoadMore = false) => {
-    if (!auth.currentUser) return;
+    if (!user) return;
     
     if (isLoadMore) setLoadingMore(true);
     else {
@@ -922,7 +945,7 @@ const HistoryPage = () => {
     try {
       let q = query(
         collection(db, 'transformations'),
-        where('userId', '==', auth.currentUser.uid),
+        where('userId', '==', user.uid),
         orderBy('timestamp', 'desc'),
         limit(PAGE_SIZE)
       );
@@ -930,7 +953,7 @@ const HistoryPage = () => {
       if (isLoadMore && lastDoc) {
         q = query(
           collection(db, 'transformations'),
-          where('userId', '==', auth.currentUser.uid),
+          where('userId', '==', user.uid),
           orderBy('timestamp', 'desc'),
           startAfter(lastDoc),
           limit(PAGE_SIZE)
@@ -959,15 +982,15 @@ const HistoryPage = () => {
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [user]);
 
   const handleFirestoreError = (error: any, operationType: string, path: string | null) => {
     const errInfo = {
       error: error instanceof Error ? error.message : String(error),
       authInfo: {
-        userId: auth.currentUser?.uid,
-        email: auth.currentUser?.email,
-        emailVerified: auth.currentUser?.emailVerified,
+        userId: user?.uid,
+        email: user?.email,
+        emailVerified: user?.emailVerified,
       },
       operationType,
       path
@@ -1480,7 +1503,7 @@ const HistoryPage = () => {
 );
 };
 
-const SettingsPage = () => {
+const SettingsPage = ({ user }: { user: User | null }) => {
   const [prefs, setPrefs] = useState({
     defaultMode: 'freelancer',
     detailVelocity: 'maximum',
@@ -1525,24 +1548,24 @@ const SettingsPage = () => {
         <div className="lg:col-span-2 space-y-12">
           <section className="space-y-6">
             <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20 mb-4 px-2">Account Details</h3>
-            {auth.currentUser && !auth.currentUser.isAnonymous ? (
+            {user && !user.isAnonymous ? (
               <div className="glass-card rounded-3xl p-8 border border-white/5 relative overflow-hidden group">
                 <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[120%] bg-brand-cyan/5 rounded-full blur-[80px]" />
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-8 relative z-10">
                   <div className="flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
                     <div className="relative">
                       <div className="absolute -inset-1 bg-brand-cyan/40 rounded-full blur-sm animate-pulse" />
-                      {auth.currentUser.photoURL ? (
-                        <img src={auth.currentUser.photoURL} alt="User" className="w-20 h-20 rounded-full border-2 border-white/20 relative z-10" referrerPolicy="no-referrer" />
+                      {user.photoURL ? (
+                        <img src={user.photoURL} alt="User" className="w-20 h-20 rounded-full border-2 border-white/20 relative z-10" referrerPolicy="no-referrer" />
                       ) : (
                         <div className="w-20 h-20 rounded-full bg-brand-cyan/10 flex items-center justify-center border-2 border-brand-cyan/30 text-brand-cyan text-3xl font-black relative z-10">
-                          {auth.currentUser.displayName?.[0] || 'U'}
+                          {user.displayName?.[0] || 'U'}
                         </div>
                       )}
                     </div>
                     <div className="space-y-1">
-                      <div className="text-2xl font-black tracking-tight">{auth.currentUser.displayName}</div>
-                      <div className="text-xs font-mono text-white/40 lowercase">{auth.currentUser.email}</div>
+                      <div className="text-2xl font-black tracking-tight">{user.displayName}</div>
+                      <div className="text-xs font-mono text-white/40 lowercase">{user.email}</div>
                       <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2">
                         <span className="px-2 py-0.5 bg-green-500/10 text-green-500 text-[8px] font-black uppercase tracking-widest rounded-md border border-green-500/20">Verified</span>
                         <span className="px-2 py-0.5 bg-brand-cyan/10 text-brand-cyan text-[8px] font-black uppercase tracking-widest rounded-md border border-brand-cyan/20">Pro Access</span>
@@ -1699,7 +1722,7 @@ const SettingsPage = () => {
   );
 };
 
-const AdminPage = () => {
+const AdminPage = ({ user }: { user: User | null }) => {
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -1872,10 +1895,12 @@ const AdminPage = () => {
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [initialized, setInitialized] = useState(false);
+  const [user, setUser] = useState<User | null>(auth.currentUser);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
+    const unsubscribe = onAuthStateChanged(auth, async (newUser) => {
+      setUser(newUser);
+      if (!newUser) {
         try {
           await signInAnonymously(auth);
         } catch (e: any) {
@@ -1897,13 +1922,13 @@ export default function App() {
 
       {!showSplash && (
         <Router>
-          <Layout>
+          <Layout user={user}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<HomePage user={user} />} />
               <Route path="/output" element={<OutputPage />} />
-              <Route path="/history" element={<HistoryPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/history" element={<HistoryPage user={user} />} />
+              <Route path="/settings" element={<SettingsPage user={user} />} />
+              <Route path="/admin" element={<AdminPage user={user} />} />
             </Routes>
           </Layout>
         </Router>
