@@ -1,0 +1,40 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "modePreference": { "type": "string", "enum": ["freelancer", "student"] },
+        "theme": { "type": "string", "enum": ["dark"] },
+        "outputStyle": { "type": "string", "enum": ["simple", "detailed", "professional"] }
+      },
+      "required": ["id"]
+    },
+    "Transformation": {
+      "title": "Transformation",
+      "description": "A record of an AI transformation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "input": { "type": "string" },
+        "mode": { "type": "string", "enum": ["freelancer", "student"] },
+        "structuredOutput": { "type": "object" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "input", "mode", "structuredOutput", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Store individual user profiles"
+    },
+    "/transformations/{transId}": {
+      "schema": "Transformation",
+      "description": "Store all transformations globally"
+    }
+  }
+}
