@@ -250,22 +250,22 @@ const ProcessingView = ({ mode }: { mode: TransformationMode }) => {
 
 const SAMPLES = [
   {
-    title: "MESSY WHATSAPP CHAT",
+    title: "WHATSAPP CHAOS (PAKISTANI CLIENT)",
     mode: TransformationMode.FREELANCER,
     icon: MessageSquare,
-    input: "Client: Oye design kab milega? \nMe: Bhai colors batao toh start karun \nClient: Bus blue sa ho par professional Lage. Logo bhi modify kerna hai. Budget wahi 15k fix? \nMe: Han theek hai par 2 revisions honge bus. Hosting and domain apke honge."
+    input: "Bhai logo ready hai? Dekho client ko kal dikhana hai. Colors bold rakho, blue aur silver use karna. 15k fix tha na? Usmein 2 modifications bhi hongi. Hosting ka bataya tha maine domain tumhari taraf se hai?"
   },
   {
-    title: "TECHNICAL REQUIREMENTS",
+    title: "AMBIGUOUS FEATURE REQUEST",
     mode: TransformationMode.FREELANCER,
     icon: Target,
-    input: "Build a dashboard. Needs 3 charts. Dark mode is must. User auth via Firebase. Deadline is next Friday. No payment if delayed."
+    input: "I need a dashboard. It should look like Airbnb but simpler. Include charts for sales, user growth, and maybe a map. Deadline is next Friday. Payment 50% upfront, rest on delivery. Revisions are unlimited right?"
   },
   {
-    title: "STUDY NOTES",
-    mode: TransformationMode.STUDENT,
-    icon: GraduationCap,
-    input: "I have exam on Wednesday. Haven't studied Integration and Derivatives. Feeling stuck on physics too. Need a 3 day plan to pass."
+    title: "MESSY PROJECT NOTES",
+    mode: TransformationMode.FREELANCER,
+    icon: Zap,
+    input: "Mobile app for e-commerce. Auth using Firebase. Payment gateway: Stripe. Product list, single product view, cart. Push notifications also. Need it in 1 month. No budget yet, give me an estimate."
   }
 ];
 
@@ -329,52 +329,90 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
 
   return (
     <div className="space-y-16 max-w-4xl mx-auto">
-      <header className="space-y-4 text-center md:text-left relative">
+      <header className="space-y-6 text-center md:text-left relative py-12 md:py-20">
         <motion.div 
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-3 px-4 py-2 bg-brand-cyan/5 border border-brand-cyan/20 w-fit rounded-full mx-auto md:mx-0"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-3 px-4 py-2 bg-brand-cyan/5 border border-brand-cyan/20 w-fit rounded-full mx-auto md:mx-0 mb-4"
         >
           <div className="w-2 h-2 rounded-full bg-brand-cyan cyan-glow animate-pulse" />
-          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">Neural Dispute Elimination Engine v2.0</span>
+          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">Prevent freelance disputes before they happen</span>
         </motion.div>
-        <h2 className="text-6xl md:text-9xl font-black tracking-tighter leading-none italic uppercase">
-          CHATS INTO <br />
-          <span className="text-brand-cyan">CONTRACTS</span>.
-        </h2>
-        <p className="text-white/40 text-lg md:text-2xl max-w-2xl mx-auto md:mx-0 font-medium leading-relaxed">
-          Turn messy WhatsApp fragments into <span className="text-white border-b border-brand-cyan/40">iron-clad project briefs</span> in 60 seconds.
-        </p>
+        
+        <div className="space-y-4">
+          <h2 className="text-7xl md:text-[8rem] font-black tracking-tighter leading-[0.8] italic uppercase">
+            CHATS INTO <br />
+            <span className="text-brand-cyan">CONTRACTS</span>.
+          </h2>
+          <p className="text-white/40 text-xl md:text-3xl max-w-2xl mx-auto md:mx-0 font-medium leading-tight">
+            Turn messy WhatsApp fragments into <span className="text-white border-b-2 border-brand-cyan/40">iron-clad project briefs</span> in 60 seconds.
+          </p>
+          <div className="text-[11px] font-black uppercase tracking-[0.3em] text-brand-amber/60 mt-4 h-4">
+            Built for freelancers tired of <span className="text-brand-amber">“yeh nahi chahiye tha”</span>.
+          </div>
+        </div>
       </header>
 
-      <div className="grid md:grid-cols-3 gap-3 p-1.5 bg-white/5 border border-white/10 rounded-3xl backdrop-blur-xl">
-        {[
-          { m: TransformationMode.AUTO, icon: Zap, label: "AUTONOMOUS", color: "white" },
-          { m: TransformationMode.FREELANCER, icon: Briefcase, label: "PROFESSIONAL", color: "brand-cyan" },
-          { m: TransformationMode.STUDENT, icon: GraduationCap, label: "ACADEMIC", color: "brand-amber" }
-        ].map((item) => (
-          <button
-            key={item.m}
-            onClick={() => setMode(item.m)}
-            className={cn(
-              "flex flex-col items-center justify-center gap-3 py-6 rounded-2xl transition-all duration-500 group relative overflow-hidden",
-              mode === item.m ? `bg-${item.color} text-brand-dark shadow-2xl` : "text-white/40 hover:bg-white/5"
-            )}
-          >
-            {mode === item.m && (
-              <motion.div 
-                layoutId="active-pill"
-                className="absolute inset-0 bg-white/20 blur-xl opacity-50"
-              />
-            )}
-            <item.icon size={24} strokeWidth={mode === item.m ? 2.5 : 1.5} className="z-10" />
-            <span className="text-[9px] font-black uppercase tracking-[0.3em] z-10">{item.label}</span>
-          </button>
-        ))}
+      {/* Proof of Intelligence: Transformation Matrix (Authority Version) */}
+      <div className="grid md:grid-cols-2 gap-px bg-white/10 rounded-[2.5rem] overflow-hidden border border-white/10 mb-16 shadow-2xl relative group/matrix">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-cyan/5 to-transparent pointer-events-none" />
+        <div className="bg-brand-dark/40 p-10 space-y-6">
+          <div className="flex items-center gap-3 text-[10px] font-black text-white/30 uppercase tracking-[0.2em]">
+            <div className="w-1.5 h-1.5 rounded-full bg-white/20" />
+            Source: WhatsApp Fragment
+          </div>
+          <div className="text-sm md:text-base font-medium text-white/40 italic leading-relaxed border-l border-white/10 pl-6">
+            "Bhai website chahiye dark mode wali... logo bhi thora modern ho... 25k budget hai... kaam jaldi chahiye... domain mera apna hai. Revisions kitni hongi?"
+          </div>
+          <div className="pt-4 flex items-center gap-2 text-[9px] font-mono text-white/10 uppercase italic">
+            Scanning for hidden entropy...
+          </div>
+        </div>
+        <div className="bg-brand-cyan/[0.04] p-10 space-y-6 relative overflow-hidden backdrop-blur-sm">
+          <div className="absolute top-0 right-0 p-6 opacity-10 group-hover/matrix:scale-110 transition-transform duration-700">
+            <ShieldAlert size={120} className="text-brand-cyan" />
+          </div>
+          <div className="flex items-center gap-3 text-[10px] font-black text-brand-cyan uppercase tracking-[0.2em]">
+            <div className="w-1.5 h-1.5 rounded-full bg-brand-cyan cyan-glow" />
+            Synthesis: Decision-Grade Logic
+          </div>
+          <div className="grid gap-3">
+            <div className="flex gap-3 text-[11px] font-bold text-white/90 animate-in fade-in slide-in-from-left duration-300">
+              <CheckCircle2 size={14} className="text-brand-cyan shrink-0" />
+              <span>Scope: Full React UI + Vector Logo</span>
+            </div>
+            <div className="flex gap-3 text-[11px] font-bold text-white/90 animate-in fade-in slide-in-from-left duration-300 delay-100">
+              <CheckCircle2 size={14} className="text-brand-cyan shrink-0" />
+              <span>Commercials: 50% Upfront • 7 Day Delivery</span>
+            </div>
+            <div className="flex gap-3 text-[11px] font-bold text-white/90 animate-in fade-in slide-in-from-left duration-300 delay-200">
+              <Fingerprint size={14} className="text-brand-cyan shrink-0" />
+              <span>Assumption: Client provides high-res assets</span>
+            </div>
+            <div className="flex gap-3 text-[11px] font-bold text-red-400 animate-in fade-in slide-in-from-left duration-300 delay-300">
+              <AlertCircle size={14} className="text-red-400 shrink-0" />
+              <span>Ambiguity: Revision limit needs explicit cap</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div className="space-y-6 relative group">
-        <div className="absolute -inset-1 bg-gradient-to-r from-brand-cyan/20 to-brand-amber/20 rounded-[2.5rem] blur opacity-0 group-hover:opacity-100 transition duration-1000 group-hover:duration-200 pointer-events-none -z-10" />
+      {/* Authority Signaling */}
+      <div className="flex items-center justify-center gap-12 text-[9px] font-black uppercase tracking-[0.4em] text-white/10 mb-12">
+        <div className="flex items-center gap-2">
+          <Target size={12} />
+          Neural Integrity Checks Active
+        </div>
+        <div className="w-1 h-1 rounded-full bg-white/10" />
+        <div className="flex items-center gap-2">
+          <ShieldAlert size={12} />
+          Dispute Avoidance Layer Enabled
+        </div>
+      </div>
+
+      <div className="space-y-12 relative group max-w-4xl mx-auto">
+        <div className="absolute -inset-8 bg-gradient-to-r from-brand-cyan/5 to-brand-amber/5 rounded-[4rem] blur-3xl opacity-50 pointer-events-none -z-10" />
+        
         <div className="relative">
           <textarea
             value={input}
@@ -382,96 +420,88 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
               setInput(e.target.value);
               if (error) setError(null);
             }}
-            placeholder={
-              mode === TransformationMode.AUTO ? "Type or paste your messy notes here... Let us organize them for you." :
-              mode === TransformationMode.FREELANCER ? "Paste client messages, meeting notes, or project requirements..." : 
-              "Paste your study notes, lecture points, or research ideas..."
-            }
+            placeholder="Paste your messy WhatsApp chat or project notes here..."
             className={cn(
-              "w-full h-64 md:h-80 bg-brand-dark/80 backdrop-blur-3xl border border-white/10 rounded-[2rem] p-6 md:p-10 text-base md:text-xl font-medium focus:outline-none transition-all placeholder:text-white/10 resize-none shadow-2xl",
-              error ? "border-red-500/50" : "focus:border-brand-cyan/30"
+              "w-full h-80 md:h-[400px] bg-brand-dark/60 backdrop-blur-3xl border border-white/10 rounded-[2.5rem] p-8 md:p-12 text-xl md:text-3xl font-medium focus:outline-none transition-all placeholder:text-white/5 resize-none shadow-2xl leading-relaxed",
+              error ? "border-red-500/50" : "focus:border-brand-cyan/20"
             )}
           />
-          <div className="absolute top-6 right-6 md:right-8 flex items-center gap-2">
-             <div className="w-1 h-1 rounded-full bg-brand-cyan shadow-[0_0_8px_cyan]" />
-             <span className="text-[10px] font-mono text-white/20 uppercase tracking-tighter">Ready to Type</span>
+          
+          <div className="absolute top-8 right-8 md:right-12 flex items-center gap-3">
+             {input.length > 0 ? (
+               <div className="flex items-center gap-2 px-3 py-1 bg-brand-cyan/10 rounded-full animate-in fade-in zoom-in">
+                 <div className="w-2 h-2 rounded-full bg-brand-cyan shadow-[0_0_8px_cyan] animate-pulse" />
+                 <span className="text-[10px] font-black text-brand-cyan uppercase tracking-tighter">Analyzing...</span>
+               </div>
+             ) : (
+               <div className="flex items-center gap-2 px-3 py-1 bg-white/5 rounded-full border border-white/10">
+                 <Lock size={10} className="text-white/20" />
+                 <span className="text-[10px] font-mono text-white/20 uppercase tracking-tighter">Ready for Input</span>
+               </div>
+             )}
           </div>
-          <div className="absolute bottom-6 left-6 md:bottom-10 md:left-10 flex flex-col gap-2">
-            <div className="text-[10px] font-mono text-white/20 uppercase tracking-widest flex items-center gap-4">
-              <div className="flex gap-1">
-                {[1,2,3].map(i => <div key={i} className="w-1 h-1 bg-white/10 rounded-full animate-bounce" style={{animationDelay: `${i*0.2}s`}} />)}
-              </div>
-              {input.length} CHARACTERS
-            </div>
-            {input.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                <div className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded", input.length >= 3 ? "text-brand-cyan bg-brand-cyan/10" : "text-white/20 bg-white/5")}>
-                  {input.length >= 3 ? "✓ OK" : `${3 - input.length} TOO SHORT`}
-                </div>
-                <div className={cn("text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded", input.length <= 10000 ? "text-brand-amber bg-brand-amber/10" : "text-red-500 bg-red-500/10")}>
-                  {input.length <= 10000 ? "✓ OK" : "TEXT TOO LONG"}
-                </div>
-              </div>
-            )}
-          </div>
-          {error && (
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="absolute -bottom-8 left-0 right-0 pointer-events-none text-red-500 text-[11px] font-black uppercase tracking-[0.2em] text-center z-20"
-            >
-              <AlertTriangle className="inline-block mr-2" size={14} />
-              {error}
-            </motion.div>
-          )}
-        </div>
 
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between px-2">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">TRY THE ELIMINATION DEMO (ZERO FRICTION)</h4>
-            <div className="flex gap-1">
-              {[1,2,3].map(i => <div key={i} className="w-1 h-1 bg-brand-cyan/20 rounded-full" />)}
+          <div className="absolute bottom-8 left-8 md:bottom-12 md:left-12 flex items-baseline gap-4">
+            <div className="text-[10px] font-mono text-white/20 uppercase tracking-[0.4em]">
+              Bytes: {input.length}
             </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {SAMPLES.map((sample) => (
-              <button
-                key={sample.title}
-                onClick={async () => {
-                  setInput(sample.input);
-                  setMode(sample.mode);
-                  setIsProcessing(true);
-                  try {
-                    const response = await transformChaos(sample.input, sample.mode, 'english', customKey);
-                    navigate('/output', { state: { result: response.data, mode: response.detectedMode, input: sample.input } });
-                  } catch (e) {
-                    console.error(e);
-                  } finally {
-                    setIsProcessing(false);
-                  }
-                }}
-                className="group flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-brand-cyan/40 hover:bg-brand-cyan/[0.04] transition-all text-left shadow-lg"
-              >
-                <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-brand-cyan/20 transition-colors">
-                  <sample.icon size={20} className="text-white/40 group-hover:text-brand-cyan transition-colors" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">{sample.title}</div>
-                  <div className="text-[9px] text-white/20 truncate uppercase tracking-tighter mt-1">Simulate real-world chaos</div>
-                </div>
-              </button>
-            ))}
           </div>
         </div>
 
-        <button
-          onClick={handleTransform}
-          disabled={!input.trim() || isProcessing}
-          className="relative z-10 w-full py-6 md:py-8 bg-white text-brand-dark rounded-3xl font-black uppercase tracking-[0.4em] text-xs md:text-sm flex items-center justify-center gap-4 active:scale-[0.98] transition-all disabled:opacity-30 disabled:active:scale-100 shadow-[0_0_50px_rgba(255,255,255,0.1)] hover:shadow-[0_0_60px_rgba(255,255,255,0.2)]"
-        >
-          {isProcessing ? 'PROCESSING...' : 'TRANSFORM'}
-          <ArrowRight size={20} className="md:w-6 md:h-6" />
-        </button>
+        <div className="flex flex-col gap-6">
+          <button
+            onClick={handleTransform}
+            disabled={!input.trim() || isProcessing}
+            className="group relative z-10 w-full py-8 md:py-12 bg-white text-brand-dark rounded-[2.5rem] font-black uppercase tracking-[0.5em] text-sm md:text-lg flex items-center justify-center gap-6 active:scale-[0.98] transition-all disabled:opacity-30 disabled:active:scale-100 shadow-[0_20px_80px_rgba(255,255,255,0.15)] hover:shadow-[0_30px_100px_rgba(255,255,255,0.25)] hover:-translate-y-1"
+          >
+            <div className="absolute inset-0 bg-gradient-to-r from-brand-cyan/0 via-brand-cyan/5 to-brand-cyan/0 opacity-0 group-hover:opacity-100 transition-opacity rounded-[2.5rem]" />
+            {isProcessing ? 'SCANNING CHAOS...' : 'GENERATE CONTRACT'}
+            <ArrowRight size={24} className="group-hover:translate-x-2 transition-transform" />
+          </button>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between px-6">
+              <h4 className="text-[10px] font-black uppercase tracking-[0.5em] text-white/20">ELIMINATION SIMULATOR (TAP TO CONVERT)</h4>
+              <div className="h-px flex-grow mx-8 bg-white/5" />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 place-items-center">
+              {SAMPLES.slice(0, 2).map((sample) => (
+                <button
+                  key={sample.title}
+                  onClick={async () => {
+                    setInput(sample.input);
+                    setMode(sample.mode);
+                    setIsProcessing(true);
+                    try {
+                      const response = await transformChaos(sample.input, sample.mode, 'english', customKey);
+                      navigate('/output', { state: { result: response.data, mode: response.detectedMode, input: sample.input } });
+                    } catch (e) {
+                      console.error(e);
+                    } finally {
+                      setIsProcessing(false);
+                    }
+                  }}
+                  className="group relative w-full h-full flex items-center gap-6 p-6 rounded-[2.5rem] bg-white/[0.02] border border-white/5 hover:border-brand-cyan/30 hover:bg-brand-cyan/[0.04] transition-all text-left overflow-hidden"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-br from-brand-cyan/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-brand-cyan/20 transition-all group-hover:rotate-6 shadow-lg">
+                    <sample.icon size={26} className="text-white/20 group-hover:text-brand-cyan transition-colors" />
+                  </div>
+                  <div className="min-w-0 flex-grow relative z-10">
+                    <div className="text-[12px] font-black uppercase tracking-widest text-white/40 group-hover:text-white transition-colors">{sample.title}</div>
+                    <div className="text-[11px] text-white/20 truncate mt-1 leading-relaxed opacity-60">"{(sample.input as string).substring(0, 50)}..."</div>
+                  </div>
+                  <div className="shrink-0 w-10 h-10 rounded-full border border-white/5 flex items-center justify-center group-hover:border-brand-cyan/40 group-hover:text-brand-cyan transition-all">
+                    <ArrowRight size={18} />
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div className="text-center pt-4">
+               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/10 animate-pulse">Ready to send to client • No login required for generation</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid md:grid-cols-2 gap-8 pt-12 border-t border-white/5">
@@ -909,25 +939,48 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
           </div>
 
           {mode === TransformationMode.FREELANCER && result.client_message && (
-            <div className="space-y-4 animate-in slide-in-from-bottom duration-700">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan/60 px-2 flex items-center gap-2">
-                <MessageSquare size={14} />
-                Client Loop Closure (Neural Suggestion)
-              </h3>
-              <div className="glass-card p-8 rounded-3xl border border-brand-cyan/20 bg-brand-cyan/[0.02] space-y-6">
-                  <p className="text-sm text-white/60 leading-relaxed font-medium italic">
+            <div className="space-y-8 animate-in slide-in-from-bottom duration-1000">
+              <div className="h-px bg-white/5 w-full" />
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan px-2 flex items-center gap-2">
+                    <MessageSquare size={14} />
+                    Final Step: Close the Loop
+                  </h3>
+                  <div className="text-[9px] font-mono text-white/20 uppercase tracking-widest">
+                    AI-Optimized for higher acceptance
+                  </div>
+                </div>
+                <div className="glass-card p-10 rounded-[2.5rem] border border-brand-cyan/20 bg-brand-cyan/[0.02] space-y-8 shadow-2xl relative overflow-hidden">
+                  <div className="absolute top-0 right-0 p-8 opacity-5">
+                    <ClipboardCheck size={120} className="text-brand-cyan" />
+                  </div>
+                  <p className="text-base md:text-xl text-white/80 leading-relaxed font-medium italic relative z-10">
                     "{result.client_message}"
                   </p>
-                  <button 
-                    onClick={() => {
-                      navigator.clipboard.writeText(result.client_message);
-                      alert("Message copied to clipboard!");
-                    }}
-                    className="flex items-center gap-3 px-6 py-3 bg-brand-cyan/10 border border-brand-cyan/20 rounded-xl text-brand-cyan text-[10px] font-black uppercase tracking-widest hover:bg-brand-cyan hover:text-brand-dark transition-all"
-                  >
-                    <ClipboardCheck size={14} />
-                    Send to Client (Copy)
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-4 relative z-10">
+                    <button 
+                      onClick={() => {
+                        navigator.clipboard.writeText(result.client_message);
+                        alert("Message copied to clipboard!");
+                      }}
+                      className="flex-grow flex items-center justify-center gap-4 px-8 py-5 bg-brand-cyan text-brand-dark rounded-2xl text-[12px] font-black uppercase tracking-widest hover:scale-[1.02] transition-all shadow-xl shadow-brand-cyan/20"
+                    >
+                      <ClipboardCheck size={18} />
+                      Copy Message & Send
+                    </button>
+                    <button 
+                      onClick={exportAsPDF}
+                      className="flex items-center justify-center gap-4 px-8 py-5 bg-white/5 border border-white/10 rounded-2xl text-[12px] font-black uppercase tracking-widest hover:bg-white/10 transition-all"
+                    >
+                      <Download size={18} />
+                      Attach Brief (PDF)
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[9px] text-white/20 uppercase tracking-[0.4em] text-center">
+                  By sending this, you are explicitly documenting all risks and scope limits.
+                </p>
               </div>
             </div>
           )}
