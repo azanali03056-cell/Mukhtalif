@@ -70,20 +70,26 @@ const unifiedAutoSchema = {
 };
 
 let aiClient: GoogleGenAI | null = null;
+let currentApiKey: string | null = null;
 
-function getAiClient() {
-  if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) {
-      throw new Error('API Error: GEMINI_API_KEY is missing.');
-    }
-    aiClient = new GoogleGenAI({ apiKey: key });
+function getAiClient(overrideKey?: string | null) {
+  const key = overrideKey || process.env.GEMINI_API_KEY;
+  
+  if (!key) {
+    throw new Error('API Error: GEMINI_API_KEY is missing. Please configure it in Settings or Platform Secrets.');
   }
+
+  // Re-initialize if the key changed
+  if (!aiClient || key !== currentApiKey) {
+    aiClient = new GoogleGenAI({ apiKey: key });
+    currentApiKey = key;
+  }
+  
   return aiClient;
 }
 
-export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english') {
-  const ai = getAiClient();
+export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english', overrideKey?: string | null) {
+  const ai = getAiClient(overrideKey);
   
   const systemInstruction = `You are Mukhtalif AI, a deterministic document transformation system.
   Your job is to convert messy, unstructured input (including Roman Urdu, mixed English, or WhatsApp fragments) into structured professional documents.
@@ -106,7 +112,7 @@ export async function transformChaos(input: string, mode: TransformationMode, la
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
       contents: [{ role: 'user', parts: [{ text: `INPUT SIGNAL: ${input}\n\nMODE ENFORCEMENT: ${mode}` }] }],
       config: {
         systemInstruction,
@@ -146,8 +152,8 @@ export async function transformChaos(input: string, mode: TransformationMode, la
   }
 }
 
-export async function generateInsights(history: any[]) {
-  const ai = getAiClient();
+export async function generateInsights(history: any[], overrideKey?: string | null) {
+  const ai = getAiClient(overrideKey);
   
   const briefHistory = history.slice(0, 15).map(h => ({
     mode: h.mode,
@@ -158,7 +164,7 @@ export async function generateInsights(history: any[]) {
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3-flash-preview",
       contents: [{ 
         role: 'user', 
         parts: [{ 

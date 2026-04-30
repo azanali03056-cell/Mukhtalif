@@ -271,7 +271,7 @@ const SAMPLES = [
   }
 ];
 
-const HomePage = ({ user }: { user: User | null }) => {
+const HomePage = ({ user, customKey }: { user: User | null, customKey: string | null }) => {
   const [input, setInput] = useState('');
   const [mode, setMode] = useState<TransformationMode>(TransformationMode.AUTO);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -295,7 +295,7 @@ const HomePage = ({ user }: { user: User | null }) => {
 
     setIsProcessing(true);
     try {
-      const response = await transformChaos(input, mode, 'english');
+      const response = await transformChaos(input, mode, 'english', customKey);
       const { data: result, detectedMode } = response;
       
       // Save to Firebase in background (don't await)
@@ -862,7 +862,7 @@ const OutputPage = () => {
   );
 };
 
-function AIInsightsModule({ history }: { history: any[] }) {
+function AIInsightsModule({ history, customKey }: { history: any[], customKey?: string | null }) {
   const [insights, setInsights] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -874,7 +874,7 @@ function AIInsightsModule({ history }: { history: any[] }) {
     setError(null);
     try {
       const { generateInsights } = await import('./lib/gemini');
-      const responseText = await generateInsights(history);
+      const responseText = await generateInsights(history, customKey);
       setInsights(responseText);
       setHasGenerated(true);
     } catch (err: any) {
@@ -955,7 +955,7 @@ function AIInsightsModule({ history }: { history: any[] }) {
   );
 }
 
-const HistoryPage = ({ user }: { user: User | null }) => {
+const HistoryPage = ({ user, customKey }: { user: User | null, customKey: string | null }) => {
   const [history, setHistory] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -1270,7 +1270,7 @@ const HistoryPage = ({ user }: { user: User | null }) => {
         </div>
       </header>
 
-      <AIInsightsModule history={history} />
+      <AIInsightsModule history={history} customKey={customKey} />
 
       <div className="glass-card p-8 rounded-3xl space-y-8 border border-white/5 shadow-inner background-shimmer sticky top-20 z-40 backdrop-blur-3xl">
         <div className="grid md:grid-cols-4 gap-6">
@@ -1553,7 +1553,7 @@ const HistoryPage = ({ user }: { user: User | null }) => {
 );
 };
 
-const SettingsPage = ({ user }: { user: User | null }) => {
+const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, customKey: string | null, onKeyUpdate: (key: string | null) => void }) => {
   const [prefs, setPrefs] = useState({
     defaultMode: 'freelancer',
     detailVelocity: 'maximum',
@@ -1724,6 +1724,37 @@ const SettingsPage = ({ user }: { user: User | null }) => {
                     prefs.audioFeed ? "left-7" : "left-1"
                   )} />
                 </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-6">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20 mb-4 px-2">LLM Configuration</h3>
+            <div className="glass-card rounded-3xl p-8 border border-white/5 space-y-4">
+              <div className="space-y-2">
+                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Direct Gemini API Key integration</label>
+                <div className="flex gap-2">
+                  <input 
+                    type="password"
+                    placeholder="Enter GEMINI_API_KEY..."
+                    value={customKey || ''}
+                    onChange={(e) => onKeyUpdate(e.target.value || null)}
+                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-brand-cyan focus:outline-none focus:border-brand-cyan/40 transition-all"
+                  />
+                  {customKey && (
+                     <button 
+                       onClick={() => onKeyUpdate(null)}
+                       className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 hover:bg-red-500 hover:text-white transition-all"
+                       title="Clear override"
+                     >
+                       <XCircle size={18} />
+                     </button>
+                  )}
+                </div>
+                <p className="text-[9px] text-white/20 mt-2 leading-relaxed">
+                  NOTE: This key is stored locally in your browser and used as an override for neural transformations. 
+                  Provide a key if the platform secrets are not accessible.
+                </p>
               </div>
             </div>
           </section>
@@ -1946,6 +1977,16 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [customGeminiKey, setCustomGeminiKey] = useState<string | null>(localStorage.getItem('MUKHTALIF_GEMINI_KEY'));
+
+  const updateCustomKey = (key: string | null) => {
+    if (key) {
+      localStorage.setItem('MUKHTALIF_GEMINI_KEY', key);
+    } else {
+      localStorage.removeItem('MUKHTALIF_GEMINI_KEY');
+    }
+    setCustomGeminiKey(key);
+  };
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (newUser) => {
@@ -1974,10 +2015,10 @@ export default function App() {
         <Router>
           <Layout user={user}>
             <Routes>
-              <Route path="/" element={<HomePage user={user} />} />
+              <Route path="/" element={<HomePage user={user} customKey={customGeminiKey} />} />
               <Route path="/output" element={<OutputPage />} />
-              <Route path="/history" element={<HistoryPage user={user} />} />
-              <Route path="/settings" element={<SettingsPage user={user} />} />
+              <Route path="/history" element={<HistoryPage user={user} customKey={customGeminiKey} />} />
+              <Route path="/settings" element={<SettingsPage user={user} customKey={customGeminiKey} onKeyUpdate={updateCustomKey} />} />
               <Route path="/admin" element={<AdminPage user={user} />} />
             </Routes>
           </Layout>
