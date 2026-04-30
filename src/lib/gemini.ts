@@ -69,12 +69,21 @@ const unifiedAutoSchema = {
   required: ["detectedMode", "data"]
 };
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+let aiClient: GoogleGenAI | null = null;
+
+function getAiClient() {
+  if (!aiClient) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) {
+      throw new Error('API Error: GEMINI_API_KEY is missing.');
+    }
+    aiClient = new GoogleGenAI({ apiKey: key });
+  }
+  return aiClient;
+}
 
 export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english') {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('API Error: GEMINI_API_KEY is missing.');
-  }
+  const ai = getAiClient();
   
   const systemInstruction = `You are Mukhtalif AI, a deterministic document transformation system.
   Your job is to convert messy, unstructured input (including Roman Urdu, mixed English, or WhatsApp fragments) into structured professional documents.
@@ -138,11 +147,7 @@ export async function transformChaos(input: string, mode: TransformationMode, la
 }
 
 export async function generateInsights(history: any[]) {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error('API Error: GEMINI_API_KEY is missing.');
-  }
-
-  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY as string });
+  const ai = getAiClient();
   
   const briefHistory = history.slice(0, 15).map(h => ({
     mode: h.mode,
