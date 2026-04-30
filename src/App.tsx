@@ -177,19 +177,21 @@ const Layout = ({ children, user }: { children: React.ReactNode, user: User | nu
 
 const ProcessingView = ({ mode }: { mode: TransformationMode }) => {
   const steps = [
-    "Absorbing entropy...",
-    "Reconstructing neural pathways...",
-    "Synthesizing structure...",
-    "Hardening output matrix..."
+    "Analyzing linguistic chaos...",
+    "Scanning for project ambiguities...",
+    "Calibrating confidence metrics...",
+    "Detecting hidden risk factors...",
+    "Hardening contractual clauses...",
+    "Finalizing Iron-Clad Brief..."
   ];
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentStep((prev) => (prev + 1) % steps.length);
-    }, 800);
+    }, 1200);
     return () => clearInterval(interval);
-  }, []);
+  }, [steps.length]);
 
   return (
     <div className="flex flex-col items-center justify-center pt-20">
@@ -334,14 +336,14 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
           className="flex items-center gap-3 px-4 py-2 bg-brand-cyan/5 border border-brand-cyan/20 w-fit rounded-full mx-auto md:mx-0"
         >
           <div className="w-2 h-2 rounded-full bg-brand-cyan cyan-glow animate-pulse" />
-          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">Dispute Elimination Engine v2.0</span>
+          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">Neural Dispute Elimination Engine v2.0</span>
         </motion.div>
-        <h2 className="text-5xl md:text-8xl font-black tracking-tighter leading-none italic">
-          ELIMINATE <span className="text-brand-cyan">DISPUTES</span>.<br />
-          FORCE <span className="text-brand-amber">ORDER</span>.
+        <h2 className="text-6xl md:text-9xl font-black tracking-tighter leading-none italic uppercase">
+          CHATS INTO <br />
+          <span className="text-brand-cyan">CONTRACTS</span>.
         </h2>
-        <p className="text-white/30 text-sm md:text-xl max-w-2xl mx-auto md:mx-0 font-medium leading-relaxed">
-          Mukhtalif AI transforms messy WhatsApp fragments and informal notes into <span className="text-white/60">iron-clad, contract-ready project briefs</span>.
+        <p className="text-white/40 text-lg md:text-2xl max-w-2xl mx-auto md:mx-0 font-medium leading-relaxed">
+          Turn messy WhatsApp fragments into <span className="text-white border-b border-brand-cyan/40">iron-clad project briefs</span> in 60 seconds.
         </p>
       </header>
 
