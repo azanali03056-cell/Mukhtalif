@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Home, History, Settings, Zap, Briefcase, GraduationCap, ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronLeft, Download, Share2, Trash2, Filter, ArrowUpDown, Check, MoreVertical, RefreshCw, XCircle } from 'lucide-react';
+import { Home, History, Settings, Zap, Briefcase, GraduationCap, ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronLeft, Download, Share2, Trash2, Filter, ArrowUpDown, Check, MoreVertical, RefreshCw, XCircle, ShieldAlert, Target, ClipboardCheck, Scale, MessageSquare, AlertCircle, Fingerprint, Lock } from 'lucide-react';
 import { db, auth } from './lib/firebase';
 import { onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
 import { collection, query, where, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, limit, startAfter, QueryDocumentSnapshot, writeBatch } from 'firebase/firestore';
@@ -108,7 +108,10 @@ const Layout = ({ children, user }: { children: React.ReactNode, user: User | nu
         <header className="flex justify-between items-center mb-12 border-b border-white/5 pb-6">
           <div className="flex items-center gap-4 cursor-pointer group" onClick={() => navigate('/')}>
             <Logo className="w-10 h-10 transition-transform group-hover:scale-110" glow />
-            <div className="text-xl font-black tracking-tighter">MUKHTALIF <span className="text-[10px] text-white/20 ml-2 font-mono tracking-widest uppercase">PRO v1.1.0</span></div>
+            <div className="flex flex-col">
+              <div className="text-xl font-black tracking-tighter leading-none">MUKHTALIF <span className="text-[10px] text-brand-cyan/60 font-mono tracking-widest uppercase ml-1">v2.0</span></div>
+              <div className="text-[8px] font-black uppercase tracking-[0.4em] text-white/20 mt-1">Zero-Dispute Architecture</div>
+            </div>
           </div>
           <div className="flex items-center gap-8">
             <div className="hidden md:flex gap-8">
@@ -245,22 +248,22 @@ const ProcessingView = ({ mode }: { mode: TransformationMode }) => {
 
 const SAMPLES = [
   {
-    title: "Freelance Brief",
+    title: "MESSY WHATSAPP CHAT",
     mode: TransformationMode.FREELANCER,
-    input: "Yaar client ko logo chahiye dental clinic k liye. Nam h 'City Smile'. Blue and white color scheme fav h unki. Modern look ho but clinical vibes b hon. Saturday tak design dikhana h and budget is around 25k PKR. Professional quotation aur brief bana do for approval.",
-    icon: Briefcase
+    icon: MessageSquare,
+    input: "Client: Oye design kab milega? \nMe: Bhai colors batao toh start karun \nClient: Bus blue sa ho par professional Lage. Logo bhi modify kerna hai. Budget wahi 15k fix? \nMe: Han theek hai par 2 revisions honge bus. Hosting and domain apke honge."
   },
   {
-    title: "Lecture Notes",
+    title: "TECHNICAL REQUIREMENTS",
+    mode: TransformationMode.FREELANCER,
+    icon: Target,
+    input: "Build a dashboard. Needs 3 charts. Dark mode is must. User auth via Firebase. Deadline is next Friday. No payment if delayed."
+  },
+  {
+    title: "STUDY NOTES",
     mode: TransformationMode.STUDENT,
-    input: "Biology lecture 5: Photosynthesis. Starts with light phase in thylakoid. Energy conversion happens. ATP n NADPH ban rhy hain can't remember full details. Carbon cycle is next. Stroma me hota h. Glucose end product h. Need structured summary with key formulas for exam revision.",
-    icon: GraduationCap
-  },
-  {
-    title: "Meeting Chaos",
-    mode: TransformationMode.AUTO,
-    input: "Discussion on Q2 targets. Ahmed presented sales charts - down 5% since last month. Rebranding suggested by Sarah. Needs budget approval. Next meeting Tuesday 10am. Tasks: 1. Research competitors (Zaid) 2. Draft new logo colors (Me) 3. Email vendor for quotes.",
-    icon: Clock
+    icon: GraduationCap,
+    input: "I have exam on Wednesday. Haven't studied Integration and Derivatives. Feeling stuck on physics too. Need a 3 day plan to pass."
   }
 ];
 
@@ -331,14 +334,14 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
           className="flex items-center gap-3 px-4 py-2 bg-brand-cyan/5 border border-brand-cyan/20 w-fit rounded-full mx-auto md:mx-0"
         >
           <div className="w-2 h-2 rounded-full bg-brand-cyan cyan-glow animate-pulse" />
-          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">System Ready</span>
+          <span className="text-[10px] font-black tracking-[0.2em] text-brand-cyan uppercase">Dispute Elimination Engine v2.0</span>
         </motion.div>
-        <h2 className="text-5xl md:text-7xl font-black tracking-tighter leading-none italic">
-          FROM <span className="text-brand-cyan">CHAOS</span><br />
-          TO <span className="text-brand-amber">ORDER</span>.
+        <h2 className="text-5xl md:text-8xl font-black tracking-tighter leading-none italic">
+          ELIMINATE <span className="text-brand-cyan">DISPUTES</span>.<br />
+          FORCE <span className="text-brand-amber">ORDER</span>.
         </h2>
-        <p className="text-white/30 text-sm md:text-lg max-w-xl mx-auto md:mx-0 font-medium leading-relaxed">
-          The ultimate engine for transforming unstructured text into professional formats.
+        <p className="text-white/30 text-sm md:text-xl max-w-2xl mx-auto md:mx-0 font-medium leading-relaxed">
+          Mukhtalif AI transforms messy WhatsApp fragments and informal notes into <span className="text-white/60">iron-clad, contract-ready project briefs</span>.
         </p>
       </header>
 
@@ -423,7 +426,7 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
 
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between px-2">
-            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">NEURAL TRAINING DATA</h4>
+            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">TRY THE ELIMINATION DEMO (ZERO FRICTION)</h4>
             <div className="flex gap-1">
               {[1,2,3].map(i => <div key={i} className="w-1 h-1 bg-brand-cyan/20 rounded-full" />)}
             </div>
@@ -432,18 +435,27 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
             {SAMPLES.map((sample) => (
               <button
                 key={sample.title}
-                onClick={() => {
+                onClick={async () => {
                   setInput(sample.input);
                   setMode(sample.mode);
+                  setIsProcessing(true);
+                  try {
+                    const response = await transformChaos(sample.input, sample.mode, 'english', customKey);
+                    navigate('/output', { state: { result: response.data, mode: response.detectedMode, input: sample.input } });
+                  } catch (e) {
+                    console.error(e);
+                  } finally {
+                    setIsProcessing(false);
+                  }
                 }}
-                className="group flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/40 hover:bg-brand-cyan/[0.02] transition-all text-left"
+                className="group flex items-center gap-4 p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-brand-cyan/40 hover:bg-brand-cyan/[0.04] transition-all text-left shadow-lg"
               >
-                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-brand-cyan/10 transition-colors">
-                  <sample.icon size={18} className="text-white/40 group-hover:text-brand-cyan transition-colors" />
+                <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-brand-cyan/20 transition-colors">
+                  <sample.icon size={20} className="text-white/40 group-hover:text-brand-cyan transition-colors" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">{sample.title}</div>
-                  <div className="text-[9px] text-white/20 truncate uppercase tracking-tighter">Click to simulate chaos</div>
+                  <div className="text-[9px] text-white/20 truncate uppercase tracking-tighter mt-1">Simulate real-world chaos</div>
                 </div>
               </button>
             ))}
@@ -548,7 +560,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     
     if (mode === TransformationMode.FREELANCER) {
       doc.setTextColor(0, 229, 255);
-      doc.text("PROJECT SPECIFICATION BRIEF", 20, 25);
+      doc.text("IRON-CLAD PROJECT BRIEF", 20, 25);
     } else {
       doc.setTextColor(255, 184, 0); // brand-amber
       doc.text("RECOVERY ROADMAP PROTOCOL", 20, 25);
@@ -556,8 +568,12 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     
     doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    doc.text("GENERATED VIA MUKHTALIF AI • DETERMINISTIC OUTPUT", 20, 32);
+    doc.text("GENERATED VIA MUKHTALIF AI • ZERO-DISPUTE ARCHITECTURE", 20, 32);
     
+    doc.setFontSize(10);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`CONFIDENCE SCORE: ${result.confidence_score || 'N/A'}`, 150, 25);
+
     let y = 60;
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(16);
@@ -585,13 +601,15 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
       });
       y += 10;
 
-      if (result.exclusions && result.exclusions.length > 0) {
+      if (result.ambiguities && result.ambiguities.length > 0) {
         doc.setFont("helvetica", "bold");
-        doc.text("3. EXCLUSIONS & LIMITATIONS", 20, y);
+        doc.setTextColor(200, 0, 0);
+        doc.text("3. IDENTIFIED AMBIGUITIES (RISK FACTORS)", 20, y);
         y += 7;
+        doc.setTextColor(0, 0, 0);
         doc.setFont("helvetica", "normal");
-        result.exclusions.forEach((item: string) => {
-          doc.text(`• ${item}`, 25, y);
+        result.ambiguities.forEach((item: string) => {
+          doc.text(`[?] ${item}`, 25, y);
           y += 6;
         });
         y += 10;
@@ -631,23 +649,14 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
         doc.text(stepText, 25, y);
         y += (stepText.length * 6) + 4;
       });
-      y += 10;
-      
-      if (result.difficulty_risks && result.difficulty_risks.length > 0) {
-        doc.setFont("helvetica", "bold");
-        doc.text("4. FRICTION POINTS", 20, y);
-        y += 7;
-        doc.setFont("helvetica", "normal");
-        result.difficulty_risks.forEach((risk: string) => {
-          const riskText = doc.splitTextToSize(`!! ${risk}`, 165);
-          doc.text(riskText, 25, y);
-          y += (riskText.length * 6) + 4;
-        });
-      }
     }
     
     // Bottom Section
-    y = 250;
+    y = y > 240 ? y + 20 : 250;
+    if (y > 270) {
+      doc.addPage();
+      y = 30;
+    }
     doc.setDrawColor(200, 200, 200);
     doc.line(20, y, 90, y);
     doc.line(120, y, 190, y);
@@ -659,7 +668,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     }
     doc.text("DATE", 120, y + 5);
 
-    doc.save(`Mukhtalif_${mode === TransformationMode.FREELANCER ? 'Brief' : 'Protocol'}_${Date.now()}.pdf`);
+    doc.save(`Mukhtalif_${mode === TransformationMode.FREELANCER ? 'Contract' : 'Protocol'}_${Date.now()}.pdf`);
   };
 
   const exportAsImage = async () => {
@@ -711,125 +720,216 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
           <p className="text-sm font-black tracking-widest uppercase">Translating Content...</p>
         </div>
       ) : (
-        <div ref={contentRef} className="space-y-10 bg-brand-dark p-2 animate-in fade-in duration-500">
-          <header className="space-y-4">
-          <div className="flex items-center gap-2 px-3 py-1 bg-brand-cyan/10 text-brand-cyan text-[10px] font-bold uppercase tracking-widest rounded-full w-fit">
-            <Zap size={10} />
-            Generated Content
-          </div>
-          <h2 className="text-4xl font-bold tracking-tight">
-            {result.title || (mode === TransformationMode.FREELANCER ? "Project Specification" : "Recovery Roadmap")}
-          </h2>
-          <div className="h-0.5 w-32 bg-brand-cyan/30" />
-        </header>
-
-        <div className="space-y-12">
-          {mode === TransformationMode.FREELANCER ? (
-            <>
-              <section className="space-y-3">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Executive Summary</h3>
-                <p className="text-sm text-white/80 leading-relaxed border-l-2 border-brand-cyan/40 pl-6 italic">
-                  {result.summary}
-                </p>
-              </section>
-
-              <div className="grid md:grid-cols-2 gap-12">
-                <section className="space-y-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-cyan">Scope of Service</h3>
-                  <div className="space-y-4">
-                    {result.scope?.map((item: string, i: number) => (
-                      <div key={i} className="flex gap-4 text-sm text-white/70">
-                        <CheckCircle2 size={16} className="text-brand-cyan shrink-0 mt-0.5" />
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="space-y-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-red-400">Exclusions</h3>
-                  <div className="space-y-4">
-                    {result.exclusions?.map((item: string, i: number) => (
-                      <div key={i} className="flex gap-4 text-sm text-white/40">
-                        <AlertTriangle size={16} className="text-red-400/50 shrink-0 mt-0.5" />
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
-
-              <section className="grid grid-cols-2 gap-4 border-y border-white/5 py-8">
-                <div className="space-y-2">
-                  <div className="text-[9px] font-bold uppercase text-white/20 tracking-widest">Payment Terms</div>
-                  <p className="text-sm text-brand-cyan font-mono">{result.payment_terms}</p>
+        <>
+          <div ref={contentRef} className="space-y-10 bg-brand-dark p-2 animate-in fade-in duration-500">
+            <header className="space-y-6">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2 px-3 py-1 bg-brand-cyan/10 text-brand-cyan text-[10px] font-bold uppercase tracking-widest rounded-full w-fit">
+                  <ShieldAlert size={10} />
+                  Iron-Clad Output
                 </div>
-                <div className="space-y-2">
-                  <div className="text-[9px] font-bold uppercase text-white/20 tracking-widest">Revisions</div>
-                  <p className="text-sm text-white/80">{result.revisions}</p>
-                </div>
-              </section>
-
-              <div className="space-y-6">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Contractual Assumptions</h3>
-                <div className="glass-card p-6 rounded-2xl">
-                  <ul className="space-y-3">
-                    {result.assumptions?.map((item: string, i: number) => (
-                      <li key={i} className="text-xs text-white/50 flex gap-3">
-                        <span className="text-brand-cyan/40">•</span> {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              <section className="space-y-3">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber">Academic Diagnosis</h3>
-                <p className="text-sm text-white/80 leading-relaxed border-l-2 border-brand-amber/40 pl-6">
-                  {result.diagnosis}
-                </p>
-              </section>
-
-              <div className="grid md:grid-cols-2 gap-8">
-                <section className="space-y-4">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber/60">Core Topics</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {result.required_topics?.map((topic: string, i: number) => (
-                      <span key={i} className="px-3 py-1 bg-brand-amber/10 border border-brand-amber/20 rounded-md text-[10px] text-brand-amber font-bold">
-                        {topic}
-                      </span>
-                    ))}
+                {result.confidence_score && (
+                  <div className="flex items-center gap-2 px-3 py-1 bg-white/5 text-white/60 text-[10px] font-bold uppercase tracking-widest rounded-full w-fit border border-white/10">
+                    <Target size={10} className="text-brand-cyan" />
+                    Confidence: {result.confidence_score}
                   </div>
-                </section>
-                <section className="space-y-4">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-red-400/60">Friction Points</h3>
-                  <div className="space-y-2">
-                    {result.difficulty_risks?.map((risk: string, i: number) => (
-                      <div key={i} className="text-[11px] text-white/40 flex gap-2 italic">
-                        <span className="text-red-400">!!</span> {risk}
+                )}
+              </div>
+              <div className="space-y-2">
+                <h2 className="text-4xl md:text-5xl font-black tracking-tighter leading-tight">
+                  {result.title || "Project Specification"}
+                </h2>
+                <p className="text-[10px] font-mono text-white/20 uppercase tracking-[0.4em]">Ref: MUKHTALIF-ID-{Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+              </div>
+              <div className="h-0.5 w-full bg-gradient-to-r from-brand-cyan/40 via-brand-cyan/5 to-transparent" />
+            </header>
+
+            <div className="space-y-12">
+              {mode === TransformationMode.FREELANCER ? (
+                <>
+                  <section className="space-y-3">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">I. Executive Summary</h3>
+                    <p className="text-sm md:text-base text-white/80 leading-relaxed border-l-2 border-brand-cyan/40 pl-6 italic">
+                      {result.summary}
+                    </p>
+                  </section>
+
+                  <div className="grid md:grid-cols-2 gap-12">
+                    <section className="space-y-5">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-cyan bg-brand-cyan/5 w-fit px-2 py-1 rounded">II. Scope of Service</h3>
+                      <div className="space-y-4">
+                        {result.scope?.map((item: string, i: number) => (
+                          <div key={i} className="flex gap-4 text-sm text-white/70">
+                            <CheckCircle2 size={16} className="text-brand-cyan shrink-0 mt-0.5 opacity-60" />
+                            {item}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
+                    </section>
 
-              <section className="space-y-6">
-                <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber">Action Protocol</h3>
-                <div className="grid gap-3">
-                  {result.steps_to_complete?.map((step: string, i: number) => (
-                    <div key={i} className="glass-card p-5 rounded-xl border-l-4 border-brand-amber/20">
-                      <div className="text-[9px] font-bold mb-1 opacity-30">PHASE 0{i + 1}</div>
-                      <p className="text-sm">{step}</p>
+                    <section className="space-y-5 opacity-80">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-red-400 bg-red-400/5 w-fit px-2 py-1 rounded">III. Explicit Exclusions</h3>
+                      <div className="space-y-4">
+                        {result.exclusions?.map((item: string, i: number) => (
+                          <div key={i} className="flex gap-4 text-sm text-white/40">
+                            <XCircle size={16} className="text-red-400/50 shrink-0 mt-0.5" />
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+
+                  {result.ambiguities && result.ambiguities.length > 0 && (
+                    <section className="space-y-5 bg-red-500/5 border border-red-500/10 p-8 rounded-3xl">
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-red-400 flex items-center gap-2">
+                        <AlertCircle size={14} />
+                        Ambiguity Detection Layer
+                      </h3>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        {result.ambiguities.map((item: string, i: number) => (
+                          <div key={i} className="flex gap-3 text-xs text-red-300/60 font-medium">
+                            <span className="text-red-500 font-bold opacity-40">?</span>
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-[9px] text-red-500/40 uppercase tracking-widest mt-4">CRITICAL: Clarify these points to eliminate potential disputes.</p>
+                    </section>
+                  )}
+
+                  <section className="grid grid-cols-2 gap-8 border-y border-white/5 py-10">
+                    <div className="space-y-3">
+                      <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Commercial Terms</div>
+                      <div className="space-y-1">
+                        <p className="text-sm text-brand-cyan font-bold">{result.payment_terms}</p>
+                        <p className="text-[10px] text-white/30 uppercase">Fee structure defined</p>
+                      </div>
                     </div>
-                  ))}
-                </div>
-              </section>
-            </>
+                    <div className="space-y-3 border-l border-white/5 pl-8">
+                      <div className="text-[10px] font-black uppercase text-white/20 tracking-widest">Iteration Policy</div>
+                      <div className="space-y-1">
+                        <p className="text-sm text-white/80 font-bold">{result.revisions}</p>
+                        <p className="text-[10px] text-white/30 uppercase">Revision limit enforced</p>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div className="grid md:grid-cols-2 gap-12">
+                    <div className="space-y-6">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Contractual Assumptions</h3>
+                      <div className="glass-card p-8 rounded-3xl border border-white/5">
+                        <ul className="space-y-4">
+                          {result.assumptions?.map((item: string, i: number) => (
+                            <li key={i} className="text-xs text-white/50 flex gap-4 leading-relaxed">
+                              <Fingerprint size={14} className="shrink-0 text-white/10" />
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                    <div className="space-y-6">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Risk Mitigation</h3>
+                      <div className="space-y-4">
+                        {result.risks?.map((item: string, i: number) => (
+                          <div key={i} className="flex gap-4 p-4 rounded-2xl bg-white/2 border border-white/5 text-[11px] text-white/40 italic">
+                            <Scale size={14} className="shrink-0 opacity-30 mt-0.5" />
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-20 pb-10 border-t border-white/5 mt-20">
+                    <div className="grid grid-cols-2 gap-20">
+                        <div className="space-y-10">
+                          <div className="h-px bg-white/20 w-full" />
+                          <div className="text-[9px] font-black uppercase tracking-[0.3em] text-white/20">Authorized Client Signature</div>
+                        </div>
+                        <div className="space-y-10 text-right">
+                          <div className="h-px bg-white/20 w-full" />
+                          <div className="text-[9px] font-black uppercase tracking-[0.3em] text-white/20">Date of Execution</div>
+                        </div>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <section className="space-y-3">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber">Academic Diagnosis</h3>
+                    <p className="text-sm text-white/80 leading-relaxed border-l-2 border-brand-amber/40 pl-6 italic">
+                      {result.diagnosis}
+                    </p>
+                    {result.confidence_score && (
+                      <div className="text-[9px] text-brand-amber/40 uppercase font-black tracking-widest mt-4">Plan Integrity Score: {result.confidence_score}</div>
+                    )}
+                  </section>
+
+                  <div className="grid md:grid-cols-2 gap-8">
+                    <section className="space-y-4">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber/60">Core Topics</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {result.required_topics?.map((topic: string, i: number) => (
+                          <span key={i} className="px-3 py-1 bg-brand-amber/10 border border-brand-amber/20 rounded-md text-[10px] text-brand-amber font-bold">
+                            {topic}
+                          </span>
+                        ))}
+                      </div>
+                    </section>
+                    <section className="space-y-4">
+                      <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-red-400/60">Friction Points</h3>
+                      <div className="space-y-2">
+                        {result.difficulty_risks?.map((risk: string, i: number) => (
+                          <div key={i} className="text-[11px] text-white/40 flex gap-2 italic">
+                            <span className="text-red-400">!!</span> {risk}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+
+                  <section className="space-y-6">
+                    <h3 className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-amber">Action Protocol</h3>
+                    <div className="grid gap-3">
+                      {result.steps_to_complete?.map((step: string, i: number) => (
+                        <div key={i} className="glass-card p-6 rounded-2xl border-l-4 border-brand-amber/20 bg-white/[0.01]">
+                          <div className="text-[9px] font-black mb-2 opacity-30 tracking-widest text-brand-amber">PHASE 0{i + 1}</div>
+                          <p className="text-sm md:text-base leading-relaxed">{step}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+          </div>
+
+          {mode === TransformationMode.FREELANCER && result.client_message && (
+            <div className="space-y-4 animate-in slide-in-from-bottom duration-700">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan/60 px-2 flex items-center gap-2">
+                <MessageSquare size={14} />
+                Client Loop Closure (Neural Suggestion)
+              </h3>
+              <div className="glass-card p-8 rounded-3xl border border-brand-cyan/20 bg-brand-cyan/[0.02] space-y-6">
+                  <p className="text-sm text-white/60 leading-relaxed font-medium italic">
+                    "{result.client_message}"
+                  </p>
+                  <button 
+                    onClick={() => {
+                      navigator.clipboard.writeText(result.client_message);
+                      alert("Message copied to clipboard!");
+                    }}
+                    className="flex items-center gap-3 px-6 py-3 bg-brand-cyan/10 border border-brand-cyan/20 rounded-xl text-brand-cyan text-[10px] font-black uppercase tracking-widest hover:bg-brand-cyan hover:text-brand-dark transition-all"
+                  >
+                    <ClipboardCheck size={14} />
+                    Send to Client (Copy)
+                  </button>
+              </div>
+            </div>
           )}
-        </div>
-        </div>
+        </>
       )}
 
       <div className="flex gap-4">

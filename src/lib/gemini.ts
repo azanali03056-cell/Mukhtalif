@@ -17,9 +17,12 @@ const freelancerSchema = {
     payment_terms: { type: Type.STRING },
     assumptions: { type: Type.ARRAY, items: { type: Type.STRING } },
     risks: { type: Type.ARRAY, items: { type: Type.STRING } },
-    action_items: { type: Type.ARRAY, items: { type: Type.STRING } }
+    action_items: { type: Type.ARRAY, items: { type: Type.STRING } },
+    ambiguities: { type: Type.ARRAY, items: { type: Type.STRING } },
+    confidence_score: { type: Type.STRING },
+    client_message: { type: Type.STRING }
   },
-  required: ["title", "summary", "scope", "exclusions", "revisions", "payment_terms", "assumptions", "risks", "action_items"]
+  required: ["title", "summary", "scope", "exclusions", "revisions", "payment_terms", "assumptions", "risks", "action_items", "ambiguities", "confidence_score", "client_message"]
 };
 
 const studentSchema = {
@@ -32,6 +35,7 @@ const studentSchema = {
     steps_to_complete: { type: Type.ARRAY, items: { type: Type.STRING } },
     deadlines: { type: Type.STRING },
     difficulty_risks: { type: Type.ARRAY, items: { type: Type.STRING } },
+    confidence_score: { type: Type.STRING },
     recovery_roadmap: { 
       type: Type.ARRAY, 
       items: { 
@@ -44,7 +48,7 @@ const studentSchema = {
       } 
     }
   },
-  required: ["title", "diagnosis", "required_topics", "task_breakdown", "steps_to_complete", "deadlines", "difficulty_risks", "recovery_roadmap"]
+  required: ["title", "diagnosis", "required_topics", "task_breakdown", "steps_to_complete", "deadlines", "difficulty_risks", "recovery_roadmap", "confidence_score"]
 };
 
 const unifiedAutoSchema = {
@@ -62,7 +66,10 @@ const unifiedAutoSchema = {
         payment_terms: { type: Type.STRING },
         revisions: { type: Type.STRING },
         required_topics: { type: Type.ARRAY, items: { type: Type.STRING } },
-        task_breakdown: { type: Type.ARRAY, items: { type: Type.STRING } }
+        task_breakdown: { type: Type.ARRAY, items: { type: Type.STRING } },
+        ambiguities: { type: Type.ARRAY, items: { type: Type.STRING } },
+        confidence_score: { type: Type.STRING },
+        client_message: { type: Type.STRING }
       }
     }
   },
@@ -91,19 +98,23 @@ function getAiClient(overrideKey?: string | null) {
 export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english', overrideKey?: string | null) {
   const ai = getAiClient(overrideKey);
   
-  const systemInstruction = `You are Mukhtalif AI, a deterministic document transformation system.
-  Your job is to convert messy, unstructured input (including Roman Urdu, mixed English, or WhatsApp fragments) into structured professional documents.
+  const systemInstruction = `You are Mukhtalif AI, a deterministic system designed to ELIMINATE FREELANCE DISPUTES before they happen.
+  Your job is to convert messy, unstructured input (including Roman Urdu, mixed English, or WhatsApp fragments) into iron-clad, professional project briefs.
   
   CRITICAL RULES:
   1. Output ONLY valid JSON according to the schema.
   2. No explanations, no chatbot pleasantries.
   3. Output language MUST be ${language === 'roman_urdu' ? 'Roman Urdu (e.g. Yeh project ka scope hai)' : 'English'}.
-  3. If context is a professional project, freelance work, business requirement, or client communication, use 'freelancer' mode.
-  4. If context is academic, study-related, exams, student schedules, or learning plans, use 'student' mode.
-  5. Use mode 'freelancer' for any "Project Briefs" and 'student' for any "Recovery Roadmaps".
+  4. If context is a professional project, freelancer work, or client comms, use 'freelancer' mode.
+  5. If context is academic, study-related, or learning plans, use 'student' mode.
+  
+  CORE MISSION (FREELANCER MODE):
+  - Detect AMBIGUITIES: Identify exactly what is missing or unclear (e.g., "Design style not defined", "Hosting responsibility unclear").
+  - Calculate CONFIDENCE SCORE: A percentage representing how much info was explicit vs assumed.
+  - Generate CLIENT MESSAGE: A short, professional follow-up message the freelancer can send to the client (e.g., "Hi, based on our conversation...").
   
   INTERPRETATION:
-  Understand messy informal language intelligently. Use "To be confirmed" for missing facts. Use high-quality technical/professional terminology for 'freelancer' mode and clear pedagogical structure for 'student' mode.
+  Understand messy informal language intelligently. Use "To be confirmed" for missing facts. Use high-quality legal/professional terminology for 'freelancer' mode.
   `;
 
   // Choose the schema based on mode
