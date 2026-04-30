@@ -105,7 +105,7 @@ const Layout = ({ children, user }: { children: React.ReactNode, user: User | nu
         <header className="flex justify-between items-center mb-12 border-b border-white/5 pb-6">
           <div className="flex items-center gap-4 cursor-pointer group" onClick={() => navigate('/')}>
             <Logo className="w-10 h-10 transition-transform group-hover:scale-110" glow />
-            <div className="text-xl font-black tracking-tighter">MUKHTALIF <span className="text-[10px] text-white/20 ml-2 font-mono tracking-widest uppercase">v1.0.4-PRO</span></div>
+            <div className="text-xl font-black tracking-tighter">MUKHTALIF <span className="text-[10px] text-white/20 ml-2 font-mono tracking-widest uppercase">PRO v1.1.0</span></div>
           </div>
           <div className="flex items-center gap-8">
             <div className="hidden md:flex gap-8">
@@ -249,6 +249,27 @@ const ProcessingView = ({ mode }: { mode: TransformationMode }) => {
 };
 
 // --- Pages ---
+
+const SAMPLES = [
+  {
+    title: "Freelance Brief",
+    mode: TransformationMode.FREELANCER,
+    input: "Yaar client ko logo chahiye dental clinic k liye. Nam h 'City Smile'. Blue and white color scheme fav h unki. Modern look ho but clinical vibes b hon. Saturday tak design dikhana h and budget is around 25k PKR. Professional quotation aur brief bana do for approval.",
+    icon: Briefcase
+  },
+  {
+    title: "Lecture Notes",
+    mode: TransformationMode.STUDENT,
+    input: "Biology lecture 5: Photosynthesis. Starts with light phase in thylakoid. Energy conversion happens. ATP n NADPH ban rhy hain can't remember full details. Carbon cycle is next. Stroma me hota h. Glucose end product h. Need structured summary with key formulas for exam revision.",
+    icon: GraduationCap
+  },
+  {
+    title: "Meeting Chaos",
+    mode: TransformationMode.AUTO,
+    input: "Discussion on Q2 targets. Ahmed presented sales charts - down 5% since last month. Rebranding suggested by Sarah. Needs budget approval. Next meeting Tuesday 10am. Tasks: 1. Research competitors (Zaid) 2. Draft new logo colors (Me) 3. Email vendor for quotes.",
+    icon: Clock
+  }
+];
 
 const HomePage = ({ user }: { user: User | null }) => {
   const [input, setInput] = useState('');
@@ -405,6 +426,35 @@ const HomePage = ({ user }: { user: User | null }) => {
               {error}
             </motion.div>
           )}
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between px-2">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">NEURAL TRAINING DATA</h4>
+            <div className="flex gap-1">
+              {[1,2,3].map(i => <div key={i} className="w-1 h-1 bg-brand-cyan/20 rounded-full" />)}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {SAMPLES.map((sample) => (
+              <button
+                key={sample.title}
+                onClick={() => {
+                  setInput(sample.input);
+                  setMode(sample.mode);
+                }}
+                className="group flex items-center gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/40 hover:bg-brand-cyan/[0.02] transition-all text-left"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-brand-cyan/10 transition-colors">
+                  <sample.icon size={18} className="text-white/40 group-hover:text-brand-cyan transition-colors" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-white/60 group-hover:text-white transition-colors">{sample.title}</div>
+                  <div className="text-[9px] text-white/20 truncate uppercase tracking-tighter">Click to simulate chaos</div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
 
         <button
