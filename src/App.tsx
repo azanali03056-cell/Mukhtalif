@@ -83,6 +83,9 @@ const SplashScreen = ({ onComplete }: { onComplete: () => void }) => {
   );
 };
 
+// Helper for environment constants
+const SYSTEM_KEY_ACTIVE = typeof process !== 'undefined' && process.env && !!process.env.GEMINI_API_KEY;
+
 const Layout = ({ children, user }: { children: React.ReactNode, user: User | null }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -146,17 +149,7 @@ const Layout = ({ children, user }: { children: React.ReactNode, user: User | nu
           </div>
         </header>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4 }}
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {children}
       </div>
       
       {/* Mobile Bottom Nav */}
@@ -491,7 +484,7 @@ const HomePage = ({ user, customKey }: { user: User | null, customKey: string | 
   );
 };
 
-const OutputPage = () => {
+const OutputPage = ({ customKey }: { customKey: string | null }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -501,19 +494,19 @@ const OutputPage = () => {
   const [mode, setMode] = useState<TransformationMode>(initialMode);
   const [language, setLanguage] = useState<'english' | 'roman_urdu'>('english');
   const [isTranslating, setIsTranslating] = useState(false);
-
+ 
   useEffect(() => {
     if (!initialResult) return;
     
     // Skip if language hasn't changed or it's the initial render in english
     if (language === 'english' && result === initialResult) return;
-
+ 
     let isMounted = true;
     const reTranslate = async () => {
       setIsTranslating(true);
       try {
         const { transformChaos } = await import('./lib/gemini');
-        const response = await transformChaos(input, mode, language);
+        const response = await transformChaos(input, mode, language, customKey);
         if (isMounted) {
           setResult(response.data);
           setMode(response.detectedMode);
@@ -1732,9 +1725,9 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, cus
             <div className="flex items-center justify-between px-2">
               <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">LLM Configuration</h3>
               <div className="flex items-center gap-2">
-                <div className={`w-1.5 h-1.5 rounded-full ${process.env.GEMINI_API_KEY ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+                <div className={`w-1.5 h-1.5 rounded-full ${SYSTEM_KEY_ACTIVE ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
                 <span className="text-[9px] font-bold uppercase tracking-tighter text-white/40">
-                  {process.env.GEMINI_API_KEY ? 'System Key Active' : 'System Key Missing'}
+                  {SYSTEM_KEY_ACTIVE ? 'System Key Active' : 'System Key Missing'}
                 </span>
               </div>
             </div>
@@ -1760,7 +1753,7 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, cus
                   )}
                 </div>
                 <p className="text-[10px] text-white/30 font-medium mt-2 leading-relaxed italic">
-                  Neural engine status: {customKey ? 'Using Local Override' : (process.env.GEMINI_API_KEY ? 'Using System Standard' : 'Disconnected')}
+                  Neural engine status: {customKey ? 'Using Local Override' : (SYSTEM_KEY_ACTIVE ? 'Using System Standard' : 'Disconnected')}
                 </p>
               </div>
             </div>
@@ -2023,7 +2016,7 @@ export default function App() {
           <Layout user={user}>
             <Routes>
               <Route path="/" element={<HomePage user={user} customKey={customGeminiKey} />} />
-              <Route path="/output" element={<OutputPage />} />
+              <Route path="/output" element={<OutputPage customKey={customGeminiKey} />} />
               <Route path="/history" element={<HistoryPage user={user} customKey={customGeminiKey} />} />
               <Route path="/settings" element={<SettingsPage user={user} customKey={customGeminiKey} onKeyUpdate={updateCustomKey} />} />
               <Route path="/admin" element={<AdminPage user={user} />} />
