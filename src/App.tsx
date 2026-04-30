@@ -1729,31 +1729,38 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, cus
           </section>
 
           <section className="space-y-6">
-            <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20 mb-4 px-2">LLM Configuration</h3>
+            <div className="flex items-center justify-between px-2">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/20">LLM Configuration</h3>
+              <div className="flex items-center gap-2">
+                <div className={`w-1.5 h-1.5 rounded-full ${process.env.GEMINI_API_KEY ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+                <span className="text-[9px] font-bold uppercase tracking-tighter text-white/40">
+                  {process.env.GEMINI_API_KEY ? 'System Key Active' : 'System Key Missing'}
+                </span>
+              </div>
+            </div>
             <div className="glass-card rounded-3xl p-8 border border-white/5 space-y-4">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Direct Gemini API Key integration</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Manual Override Key</label>
                 <div className="flex gap-2">
                   <input 
                     type="password"
-                    placeholder="Enter GEMINI_API_KEY..."
+                    placeholder="Enter GEMINI_API_KEY override..."
                     value={customKey || ''}
                     onChange={(e) => onKeyUpdate(e.target.value || null)}
-                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-brand-cyan focus:outline-none focus:border-brand-cyan/40 transition-all"
+                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs font-mono text-brand-cyan focus:outline-none focus:border-brand-cyan/40 transition-all shadow-inner"
                   />
                   {customKey && (
                      <button 
                        onClick={() => onKeyUpdate(null)}
-                       className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 hover:bg-red-500 hover:text-white transition-all"
+                       className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 hover:bg-red-500 hover:text-white transition-all shadow-lg"
                        title="Clear override"
                      >
                        <XCircle size={18} />
                      </button>
                   )}
                 </div>
-                <p className="text-[9px] text-white/20 mt-2 leading-relaxed">
-                  NOTE: This key is stored locally in your browser and used as an override for neural transformations. 
-                  Provide a key if the platform secrets are not accessible.
+                <p className="text-[10px] text-white/30 font-medium mt-2 leading-relaxed italic">
+                  Neural engine status: {customKey ? 'Using Local Override' : (process.env.GEMINI_API_KEY ? 'Using System Standard' : 'Disconnected')}
                 </p>
               </div>
             </div>
