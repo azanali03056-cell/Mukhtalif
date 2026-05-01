@@ -12,18 +12,35 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Compatible JSON loading
+// Compatible JSON loading with safety
 const configPath = path.resolve(__dirname, './firebase-applet-config.json');
-const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-
-// Initialize Firebase Admin
-if (admin.apps.length === 0) {
-  admin.initializeApp({
-    projectId: firebaseConfig.projectId,
-  });
+let firebaseConfig: any = {};
+try {
+  if (fs.existsSync(configPath)) {
+    firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  } else {
+    console.warn("WARNING: firebase-applet-config.json not found. Backend features may be disabled.");
+  }
+} catch (e) {
+  console.error("ERROR: Failed to parse firebase-applet-config.json", e);
 }
 
-const db = getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId);
+// Initialize Firebase Admin only if config is valid
+let db: any = null;
+if (firebaseConfig.projectId) {
+  try {
+    if (admin.apps.length === 0) {
+      admin.initializeApp({
+        projectId: firebaseConfig.projectId,
+      });
+    }
+    db = getFirestore(admin.app(), firebaseConfig.firestoreDatabaseId);
+  } catch (e) {
+    console.error("ERROR: Failed to initialize Firebase Admin", e);
+  }
+} else {
+  console.warn("Firebase Admin NOT initialized (missing Project ID)");
+}
 
 async function startServer() {
   const app = express();
@@ -38,6 +55,7 @@ async function startServer() {
 
   // Admin API - Real Stats
   app.get('/api/admin/stats', async (req, res) => {
+    if (!db) return res.status(503).json({ error: 'Database service unavailable' });
     try {
       const transSnapshot = await db.collection('transformations').get();
       const usersSnapshot = await db.collection('users').get();
@@ -95,10 +113,27 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     // Production: serve static files from dist
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    const distPath = path.resolve(__dirname, 'dist');
+    
+    // Diagnostic logging for Cloud Run
+    console.log(`[Production] Dist path: ${distPath}`);
+    if (fs.existsSync(distPath)) {
+      console.log(`[Production] Dist contents: ${fs.readdirSync(distPath).join(', ')}`);
+    } else {
+      console.warn(`[Production] WARNING: Dist folder NOT found at ${distPath}`);
+    }
+
+    app.use(express.static(distPath, {
+      index: false // We handle index.html manually below to ensure SPA behavior
+    }));
+    
     app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      const indexPath = path.join(distPath, 'index.html');
+      if (fs.existsSync(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        res.status(404).send('Build assets not found. Please ensure "npm run build" completed successfully.');
+      }
     });
   }
 

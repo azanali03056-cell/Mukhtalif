@@ -80,7 +80,9 @@ let aiClient: GoogleGenAI | null = null;
 let currentApiKey: string | null = null;
 
 function getAiClient(overrideKey?: string | null) {
-  const key = overrideKey || process.env.GEMINI_API_KEY;
+  // Safe environment variable access
+  const envKey = typeof process !== 'undefined' ? process.env?.GEMINI_API_KEY : undefined;
+  const key = overrideKey || envKey;
   
   if (!key) {
     throw new Error('API Error: GEMINI_API_KEY is missing. Please configure it in Settings or Platform Secrets.');

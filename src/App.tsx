@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Component, ErrorInfo } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Home, History, Settings, Zap, Briefcase, GraduationCap, ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronLeft, Download, Share2, Trash2, Filter, ArrowUpDown, Check, MoreVertical, RefreshCw, XCircle, ShieldAlert, Target, ClipboardCheck, Scale, MessageSquare, AlertCircle, Fingerprint, Lock } from 'lucide-react';
@@ -2161,10 +2161,64 @@ const AdminPage = ({ user }: { user: User | null }) => {
   );
 };
 
+// --- Error Boundary ---
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+}
+interface ErrorBoundaryState {
+  hasError: boolean;
+  error: Error | null;
+}
+class ErrorBoundary extends Component<any, any> {
+  constructor(props: any) {
+    super(props);
+    // @ts-ignore
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error: any) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error: any, errorInfo: any) {
+    console.error("CRITICAL APP CRASH:", error, errorInfo);
+  }
+  render() {
+    // @ts-ignore
+    const { hasError, error } = this.state as any;
+    if (hasError) {
+      return (
+        <div className="min-h-screen bg-brand-dark text-white flex flex-col items-center justify-center p-8 text-center">
+          <XCircle size={64} className="text-red-500 mb-6" />
+          <h1 className="text-3xl font-black mb-4">SYSTEM CRITICAL ERROR</h1>
+          <p className="text-white/60 mb-8 max-w-md">The Neural Engine encountered an unrecoverable failure during initialization. This is likely due to missing environment configuration or restricted browser permissions.</p>
+          <pre className="p-4 bg-black/40 rounded-lg text-left text-xs font-mono text-brand-cyan mb-8 overflow-auto max-w-full">
+            {error?.message}
+          </pre>
+          <button 
+            onClick={() => window.location.reload()}
+            className="px-6 py-3 bg-white text-brand-dark font-black uppercase tracking-widest text-sm rounded-full hover:scale-105 transition-transform"
+          >
+            REBOOT SYSTEM
+          </button>
+        </div>
+      );
+    }
+    // @ts-ignore
+    return (this.props as any).children;
+  }
+}
+
 // --- Main App Logic ---
 
 
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <MainApp />
+    </ErrorBoundary>
+  );
+}
+
+function MainApp() {
   const [showSplash, setShowSplash] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const [user, setUser] = useState<User | null>(auth.currentUser);
