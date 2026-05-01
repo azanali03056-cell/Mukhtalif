@@ -114,25 +114,44 @@ async function startServer() {
   } else {
     // Production: serve static files from dist
     const distPath = path.resolve(__dirname, 'dist');
+    const indexPath = path.join(distPath, 'index.html');
     
-    // Diagnostic logging for Cloud Run
+    console.log(`[Production] Current Directory: ${process.cwd()}`);
+    console.log(`[Production] Dirname: ${__dirname}`);
     console.log(`[Production] Dist path: ${distPath}`);
+    
     if (fs.existsSync(distPath)) {
-      console.log(`[Production] Dist contents: ${fs.readdirSync(distPath).join(', ')}`);
+      const contents = fs.readdirSync(distPath);
+      console.log(`[Production] Dist contents: ${contents.join(', ')}`);
     } else {
       console.warn(`[Production] WARNING: Dist folder NOT found at ${distPath}`);
     }
 
+    if (fs.existsSync(indexPath)) {
+      console.log(`[Production] index.html FOUND at ${indexPath}`);
+    } else {
+      console.warn(`[Production] index.html NOT FOUND at ${indexPath}`);
+    }
+
+    // Serve static assets with matching extensions first
     app.use(express.static(distPath, {
-      index: false // We handle index.html manually below to ensure SPA behavior
+      maxAge: '1d',
+      index: false
     }));
     
+    // SPA Fallback for any other route
     app.get('*', (req, res) => {
-      const indexPath = path.join(distPath, 'index.html');
+      // If the request looks like a file (has an extension) but wasn't served by static,
+      // it's likely a missing asset. Don't serve index.html for these to avoid "Unexpected token <" errors.
+      if (path.extname(req.path)) {
+        console.warn(`[Production] Asset not found: ${req.path}`);
+        return res.status(404).send('Asset not found');
+      }
+
       if (fs.existsSync(indexPath)) {
         res.sendFile(indexPath);
       } else {
-        res.status(404).send('Build assets not found. Please ensure "npm run build" completed successfully.');
+        res.status(500).send('Production build assets (index.html) missing. Check build logs.');
       }
     });
   }
