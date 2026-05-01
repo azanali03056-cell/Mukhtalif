@@ -91,12 +91,21 @@ async function startServer() {
     }
 
     try {
-      // Import the library dynamically to avoid loading client-side deps in node if any
-      const { transformChaos } = await import('./src/lib/gemini.js');
+      // Import the library dynamically. Using the .ts extension is compatible with tsx.
+      const { transformChaos } = await import('./src/lib/gemini.ts');
       const response = await transformChaos(input, mode, language);
       res.json(response);
     } catch (error: any) {
       console.error('Transformation API error:', error);
+      
+      // Check specifically for missing API key in the error or environment
+      if (!process.env.GEMINI_API_KEY) {
+        return res.status(500).json({ 
+          error: 'GEMINI_API_KEY is missing on the server. Please configure it in your Cloud Run Environment Variables.',
+          type: 'CONFIG_MISSING'
+        });
+      }
+
       res.status(500).json({ 
         error: error.message || 'Transformation failed',
         type: error.message === 'QUOTA_EXCEEDED' ? 'QUOTA' : 'GENERIC'

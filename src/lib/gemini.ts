@@ -109,7 +109,12 @@ export async function transformChaos(input: string, mode: TransformationMode, la
       if (response.ok) {
         return await response.json();
       }
-    } catch (e) {
+      const errData = await response.json();
+      if (errData.type === 'CONFIG_MISSING') {
+        throw new Error(errData.error);
+      }
+    } catch (e: any) {
+      if (e.message?.includes('GEMINI_API_KEY is missing')) throw e;
       console.warn("Backend API not reachable or failed, falling back to client-side", e);
     }
   }
