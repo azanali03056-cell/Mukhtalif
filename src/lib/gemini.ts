@@ -146,7 +146,7 @@ export async function transformChaos(input: string, mode: TransformationMode, la
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-1.5-flash",
       contents: [{ role: 'user', parts: [{ text: `INPUT SIGNAL: ${input}\n\nMODE ENFORCEMENT: ${mode}` }] }],
       config: {
         systemInstruction,
@@ -198,7 +198,7 @@ export async function generateInsights(history: any[], overrideKey?: string | nu
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-1.5-flash",
       contents: [{ 
         role: 'user', 
         parts: [{ 
