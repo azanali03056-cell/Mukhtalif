@@ -6,6 +6,9 @@ import fs from 'fs';
 import dotenv from 'dotenv';
 import admin from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
+import helmet from 'helmet';
+import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
 
 dotenv.config();
 
@@ -46,7 +49,48 @@ async function startServer() {
   const app = express();
   const PORT = process.env.PORT || 3000;
 
-  app.use(express.json());
+  // Security: Trust proxy for Cloud Run/Cloudflare rate limiting
+  app.set('trust proxy', 1);
+
+  // Security: Set various HTTP headers
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        "img-src": ["'self'", "data:", "https:", "http:"],
+        "script-src": ["'self'", "'unsafe-inline'", "'unsafe-eval'"], // Vite needs this for dev
+        "connect-src": ["'self'", "https://*.run.app", "https://*.firebaseio.com", "https://*.googleapis.com"],
+      },
+    },
+  }));
+
+  // Security: Enable CORS with restricted origin if in production
+  app.use(cors({
+    origin: process.env.NODE_ENV === 'production' 
+      ? [/ais-.*\.run\.app$/, /mukhtalif.*\.run\.app$/] 
+      : true,
+    credentials: true
+  }));
+
+  // Security: Rate limiting
+  const globalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 200, // Limit each IP to 200 requests per `window`
+    standardHeaders: 'draft-7', 
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please try again later.' }
+  });
+
+  const apiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 50, // Stricter limit for API calls
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'API quota reached, please wait a while.' }
+  });
+
+  app.use(globalLimiter);
+  app.use(express.json({ limit: '1mb' })); // Limit body size
 
   // API Routes
   app.get('/api/health', (req, res) => {
@@ -54,7 +98,7 @@ async function startServer() {
   });
 
   // Admin API - Real Stats
-  app.get('/api/admin/stats', async (req, res) => {
+  app.get('/api/admin/stats', apiLimiter, async (req, res) => {
     if (!db) return res.status(503).json({ error: 'Database service unavailable' });
     try {
       const transSnapshot = await db.collection('transformations').get();
@@ -83,7 +127,7 @@ async function startServer() {
   });
 
   // Transformation API - Secure Backend Processing
-  app.post('/api/transform', async (req, res) => {
+  app.post('/api/transform', apiLimiter, async (req, res) => {
     const { input, mode, language } = req.body;
     
     if (!input) {
