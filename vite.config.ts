@@ -13,7 +13,7 @@ export default defineConfig(({mode}) => {
   return {
     plugins: [react(), tailwindcss()],
     define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(apiKey || 'AIzaSyDMp3dJPd4jE98xwOCZS5Z76Ya1qyn1n9s'),
+      'process.env.GEMINI_API_KEY': JSON.stringify(apiKey || ''),
       'process.env.NODE_ENV': JSON.stringify(mode),
     },
     resolve: {
