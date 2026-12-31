@@ -109,8 +109,13 @@ export async function transformChaos(input: string, mode: TransformationMode, la
       if (response.ok) {
         return await response.json();
       }
-      const errData = await response.json();
-      if (errData.type === 'CONFIG_MISSING') {
+      let errData: any = null;
+      try {
+        errData = await response.json();
+      } catch {
+        // Not a JSON response
+      }
+      if (errData?.type === 'CONFIG_MISSING') {
         throw new Error(errData.error);
       }
     } catch (e: any) {
