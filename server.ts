@@ -128,7 +128,7 @@ async function startServer() {
 
   // Transformation API - Secure Backend Processing
   app.post('/api/transform', apiLimiter, async (req, res) => {
-    const { input, mode, language } = req.body;
+    const { input, mode, language, customKey } = req.body;
     
     if (!input) {
       return res.status(400).json({ error: 'Input signal is required' });
@@ -137,7 +137,7 @@ async function startServer() {
     try {
       // Import the library dynamically. Using the .ts extension is compatible with tsx.
       const { transformChaos } = await import('./src/lib/gemini.ts');
-      const response = await transformChaos(input, mode, language);
+      const response = await transformChaos(input, mode, language, customKey);
       res.json(response);
     } catch (error: any) {
       console.error('Transformation API error:', error);

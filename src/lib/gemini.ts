@@ -99,12 +99,12 @@ function getAiClient(overrideKey?: string | null) {
 
 export async function transformChaos(input: string, mode: TransformationMode, language: 'english' | 'roman_urdu' = 'english', overrideKey?: string | null) {
   // Use our server-side API for secure production-grade processing when no custom key provided
-  if(typeof window !== 'undefined' && !overrideKey) {
+  if (typeof window !== 'undefined') {
     try {
       const response = await fetch('/api/transform', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input, mode, language })
+        body: JSON.stringify({ input, mode, language, customKey: overrideKey })
       });
       if (response.ok) {
         return await response.json();
@@ -113,14 +113,16 @@ export async function transformChaos(input: string, mode: TransformationMode, la
       try {
         errData = await response.json();
       } catch {
-        // Not a JSON response
+        // Not JSON
       }
-      if (errData?.type === 'CONFIG_MISSING') {
+      if (errData?.error) {
         throw new Error(errData.error);
       }
     } catch (e: any) {
-      if (e.message?.includes('GEMINI_API_KEY is missing')) throw e;
-      console.warn("Backend API not reachable or failed, falling back to client-side", e);
+      if (e.message && !e.message.includes('fetch')) {
+        throw e;
+      }
+      console.warn("Backend API not reachable, attempting direct client fallback", e);
     }
   }
 
