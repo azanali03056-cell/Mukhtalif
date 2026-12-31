@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from
 import { AnimatePresence, motion } from 'motion/react';
 import { Home, History, Settings, Zap, Briefcase, GraduationCap, ArrowRight, CheckCircle2, AlertTriangle, Clock, ChevronLeft, Download, Share2, Trash2, Filter, ArrowUpDown, Check, MoreVertical, RefreshCw, XCircle, ShieldAlert, Target, ClipboardCheck, Scale, MessageSquare, AlertCircle, Fingerprint, Lock } from 'lucide-react';
 import { db, auth } from './lib/firebase';
-import { onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
+import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
 import { collection, query, where, orderBy, getDocs, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, limit, startAfter, QueryDocumentSnapshot, writeBatch } from 'firebase/firestore';
 import { transformChaos, TransformationMode } from './lib/gemini';
 import { clsx, type ClassValue } from 'clsx';
@@ -1168,7 +1168,13 @@ const HistoryPage = ({ user, customKey }: { user: User | null, customKey: string
   }, [selectedIds, isExporting]);
 
   const fetchHistory = async (isLoadMore = false) => {
-    if (!user) return;
+    if (!user) {
+      setHistory([]);
+      setLoading(false);
+      setLoadingMore(false);
+      setHasMore(false);
+      return;
+    }
     
     if (isLoadMore) setLoadingMore(true);
     else {
@@ -1631,7 +1637,9 @@ const HistoryPage = ({ user, customKey }: { user: User | null, customKey: string
               className="absolute inset-0 border border-dashed border-white/20 rounded-full"
             />
           </div>
-          <div className="text-[11px] font-black uppercase tracking-[0.5em]">No history found.</div>
+          <div className="text-[11px] font-black uppercase tracking-[0.5em]">
+            {user ? 'No history found.' : 'Sign in with Google in Settings to view saved history.'}
+          </div>
         </div>
       ) : (
         <>
@@ -1760,6 +1768,8 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, cus
         errorMsg = "Popup Blocked: Please allow popups for this site to sign in with Google.";
       } else if (e.code === 'auth/cancelled-popup-request' || e.code === 'auth/popup-closed-by-user') {
         errorMsg = "Login was cancelled.";
+      } else if (e.code === 'auth/admin-restricted-operation' || e.code === 'auth/operation-not-allowed') {
+        errorMsg = "Sign-in is currently restricted in Firebase Authentication settings. Please enable Google Sign-In and allow account creation in the Firebase Console.";
       } else if (e.message) {
         errorMsg = `Login Failed: ${e.message}`;
       }
@@ -1969,7 +1979,7 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null, cus
                 </div>
                 <div className="flex justify-between">
                   <span>Owner ID</span>
-                  <span className="text-brand-cyan truncate ml-4">{auth.currentUser?.uid.slice(0, 8)}...</span>
+                  <span className="text-brand-cyan truncate ml-4">{user ? `${user.uid.slice(0, 8)}...` : 'Guest'}</span>
                 </div>
              </div>
            </div>
@@ -2234,15 +2244,8 @@ function MainApp() {
   };
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (newUser) => {
+    const unsubscribe = onAuthStateChanged(auth, (newUser) => {
       setUser(newUser);
-      if (!newUser) {
-        try {
-          await signInAnonymously(auth);
-        } catch (e: any) {
-          console.warn("Anonymous auth failed (likely disabled in console). History will not be saved until signed in.", e.message);
-        }
-      }
       setInitialized(true);
     });
     return () => unsubscribe();

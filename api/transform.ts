@@ -1,6 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 
+const VALID_MODES = new Set(['freelancer', 'student', 'auto']);
+const VALID_LANGUAGES = new Set(['english', 'roman_urdu']);
+const MAX_INPUT_LENGTH = 20000;
+
 const freelancerSchema = {
   type: Type.OBJECT,
   properties: {
@@ -79,15 +83,18 @@ const unifiedAutoSchema = {
   required: ["detectedMode", "data"]
 };
 
+function safeErrorText(error: unknown): string {
+  if (!error) return '';
+  if (typeof error === 'string') return error.toLowerCase();
+  const err = error as { message?: string; status?: string | number; code?: string | number };
+  return `${err.message ?? ''} ${err.status ?? ''} ${err.code ?? ''}`.toLowerCase();
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS Configuration
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  // CORS Configuration (do not combine wildcard origin with credentials)
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
+  res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,POST');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -107,13 +114,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
-  const { input, mode = 'auto', language = 'english', customKey } = body || {};
+  const rawInput = body?.input;
+  const mode = typeof body?.mode === 'string' && VALID_MODES.has(body.mode) ? body.mode : 'auto';
+  const language = typeof body?.language === 'string' && VALID_LANGUAGES.has(body.language) ? body.language : 'english';
+  const customKey = typeof body?.customKey === 'string' && body.customKey.trim() ? body.customKey.trim() : undefined;
 
-  if (!input || typeof input !== 'string' || !input.trim()) {
+  if (!rawInput || typeof rawInput !== 'string' || !rawInput.trim()) {
     return res.status(400).json({ error: 'Input signal is required and must be non-empty text' });
   }
 
-  const apiKey = customKey || process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+  const input = rawInput.trim();
+  if (input.length > MAX_INPUT_LENGTH) {
+    return res.status(400).json({ error: `Input exceeds maximum length of ${MAX_INPUT_LENGTH} characters.` });
+  }
+
+  const apiKey = customKey || process.env.GEMINI_API_KEY?.trim() || process.env.VITE_GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return res.status(401).json({
       error: 'GEMINI_API_KEY is missing. Please configure it in your Vercel Project Settings > Environment Variables or provide a manual key in Settings.',
@@ -158,7 +173,7 @@ Understand messy informal language intelligently. Use "To be confirmed" for miss
     });
 
     const rawText = response.text || "{}";
-    const cleanText = rawText.replace(/(^```json\n?)|(\n?```$)/g, '');
+    const cleanText = rawText.replace(/(^```json\n?)|(\n?```$)/g, '').trim();
     const output = JSON.parse(cleanText);
 
     if (mode === 'auto') {
@@ -173,16 +188,16 @@ Understand messy informal language intelligently. Use "To be confirmed" for miss
       detectedMode: mode
     });
   } catch (error: any) {
-    console.error("Vercel Serverless Function error:", error);
-    const msg = error.message || '';
-    const errString = JSON.stringify(error).toLowerCase();
+    const msg = error?.message || 'Document transformation encountered a server error.';
+    const errText = safeErrorText(error);
+    console.error("Vercel Serverless Function error:", msg);
 
     if (
-      msg.includes('API key not valid') ||
-      msg.includes('PERMISSION_DENIED') ||
-      msg.includes('API_KEY_INVALID') ||
-      errString.includes('permission_denied') ||
-      errString.includes('api_key_invalid')
+      errText.includes('api key not valid') ||
+      errText.includes('permission_denied') ||
+      errText.includes('api_key_invalid') ||
+      errText.includes('401') ||
+      errText.includes('403')
     ) {
       return res.status(401).json({
         error: 'The provided Gemini API key is invalid or lacks necessary permissions.',
@@ -191,10 +206,9 @@ Understand messy informal language intelligently. Use "To be confirmed" for miss
     }
 
     if (
-      msg.includes('429') ||
-      msg.includes('RESOURCE_EXHAUSTED') ||
-      errString.includes('quota') ||
-      errString.includes('resource_exhausted')
+      errText.includes('429') ||
+      errText.includes('resource_exhausted') ||
+      errText.includes('quota')
     ) {
       return res.status(429).json({
         error: 'Gemini API quota exceeded. Please try again shortly.',
@@ -202,8 +216,15 @@ Understand messy informal language intelligently. Use "To be confirmed" for miss
       });
     }
 
+    if (errText.includes('not_found') || errText.includes('404')) {
+      return res.status(400).json({
+        error: 'Configured Gemini model is unavailable for this API key.',
+        type: 'MODEL_UNAVAILABLE'
+      });
+    }
+
     return res.status(500).json({
-      error: msg || 'Document transformation encountered a server error.',
+      error: msg,
       type: 'GENERIC'
     });
   }
