@@ -193,47 +193,76 @@ export async function transformChaos(input: string, mode: TransformationMode, la
   }
 }
 
-export async function generateInsights(history: any[], overrideKey?: string | null) {
-  const ai = getAiClient(overrideKey);
-  
+export async function generateInsights(history: any[], overrideKey?: string | null, serverOnly = false) {
   const briefHistory = history.slice(0, 15).map(h => ({
-    mode: h.mode,
-    title: h.structuredOutput.title,
-    inputLength: h.input.length,
-    timestamp: h.timestamp?.toDate ? h.timestamp.toDate().toISOString() : new Date().toISOString()
+    mode: typeof h?.mode === 'string' ? h.mode : 'freelancer',
+    title: typeof h?.structuredOutput?.title === 'string'
+      ? h.structuredOutput.title
+      : (typeof h?.title === 'string' ? h.title : 'Untitled'),
+    inputLength: typeof h?.input === 'string'
+      ? h.input.length
+      : (typeof h?.inputLength === 'number' ? h.inputLength : 0),
+    timestamp: h?.timestamp?.toDate
+      ? h.timestamp.toDate().toISOString()
+      : (typeof h?.timestamp === 'string' ? h.timestamp : new Date().toISOString())
   }));
+
+  if (typeof window !== 'undefined' && !serverOnly) {
+    const response = await fetch('/api/insights', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history: briefHistory, customKey: overrideKey })
+    });
+
+    let payload: any = null;
+    try {
+      payload = await response.json();
+    } catch {
+      // Non-JSON response
+    }
+
+    if (response.ok && typeof payload?.insights === 'string') {
+      return payload.insights;
+    }
+
+    if (payload?.type === 'QUOTA_EXCEEDED' || response.status === 429) {
+      throw new Error('QUOTA_EXCEEDED');
+    }
+
+    throw new Error(payload?.error || `Insights request failed (${response.status}).`);
+  }
+
+  const ai = getAiClient(overrideKey);
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: process.env.GEMINI_MODEL || "gemini-3-flash-preview",
       contents: [{ 
         role: 'user', 
         parts: [{ 
-          text: `Analyze this user's transformation history and provide 2 distinct, high-level "System Impact Insights". 
-          One about their usage frequency and mode preference, and one about the complexity/nature of their inputs.
-          Be professional, technical, and sharp. Maximum 2 sentences total.
-          
-          HISTORY DATA: ${JSON.stringify(briefHistory)}` 
+          text: `Analyze this user's transformation history and provide 2 distinct, high-level insights:
+one about their usage frequency and mode preference, and one about the complexity/nature of their inputs.
+Be professional, clear, and sharp. Maximum 2 sentences total.
+
+HISTORY DATA: ${JSON.stringify(briefHistory)}` 
         }] 
       }],
       config: {
-        systemInstruction: "You are Mukhtalif AI's analytical core. Provide sharp, deterministic behavioral insights.",
+        systemInstruction: "You are Mukhtalif AI's analytical core. Provide concise, accurate usage insights without bullet points or filler.",
       }
     });
 
-    return response.text || "Analysis inconclusive. Continue adding history.";
+    return response.text?.trim() || "Analysis inconclusive. Continue adding briefs to reveal patterns.";
   } catch (error: any) {
     console.error("Insights Error:", error);
-    const errorString = JSON.stringify(error).toLowerCase();
+    const errorString = `${error?.message ?? ''} ${error?.status ?? ''} ${error?.code ?? ''}`.toLowerCase();
     if (
-      error?.message?.includes('429') || 
-      error?.status === 'RESOURCE_EXHAUSTED' || 
       errorString.includes('429') || 
       errorString.includes('quota') ||
       errorString.includes('resource_exhausted')
     ) {
       throw new Error('QUOTA_EXCEEDED');
     }
-    throw new Error(error.message || 'Pattern analysis failed.');
+    throw new Error(error?.message || 'Pattern analysis failed.');
   }
 }

@@ -22,7 +22,9 @@ import {
   LogOut,
   SlidersHorizontal,
   ArrowUpRight,
-  Minus
+  Minus,
+  MessageCircle,
+  Plus
 } from 'lucide-react';
 import { db, auth } from './lib/firebase';
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
@@ -46,10 +48,10 @@ const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const BrandMark = ({ className = "w-6 h-6" }: { className?: string }) => (
   <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="32" height="32" rx="7" fill="#141413" />
+    <rect width="32" height="32" rx="7" fill="#0D0B08" />
     <path
       d="M9.5 21.5V10.5l6.5 5.5 6.5-5.5v11"
-      stroke="#FFFFFF"
+      stroke="#F8F4EE"
       strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -112,7 +114,7 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
                     <motion.span
                       layoutId="nav-underline"
                       transition={{ duration: 0.2, ease: EASE_OUT }}
-                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-ink"
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-accent"
                     />
                   )}
                 </button>
@@ -180,7 +182,7 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
               onClick={() => navigate(item.path)}
               className={cn(
                 "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer",
-                active ? "text-ink" : "text-ink-muted"
+                active ? "text-accent" : "text-ink-muted"
               )}
             >
               <item.icon size={17} strokeWidth={active ? 2 : 1.6} />
@@ -290,25 +292,60 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
+  const MIN_INPUT_LENGTH = 10;
+  const MAX_INPUT_LENGTH = 20000;
+  const isOverLimit = input.length > MAX_INPUT_LENGTH;
+  const isNearLimit = input.length > MAX_INPUT_LENGTH * 0.9 && !isOverLimit;
+
+  const formatTransformError = (err: any): string => {
+    const raw = String(err?.message || '');
+    const lower = raw.toLowerCase();
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return "You appear to be offline. Check your internet connection and try again.";
+    }
+    if (raw === 'QUOTA_EXCEEDED' || lower.includes('429') || lower.includes('quota') || lower.includes('resource_exhausted')) {
+      return "API quota reached. Wait a moment or add your own Gemini key in Settings.";
+    }
+    if (lower.includes('api_key') || lower.includes('api key') || lower.includes('401') || lower.includes('403') || lower.includes('permission')) {
+      return "API key is missing or invalid. Verify it in Settings or your deployment environment.";
+    }
+    if (lower.includes('failed to fetch') || lower.includes('networkerror') || lower.includes('load failed')) {
+      return "Could not reach the server. Please check your connection and try again.";
+    }
+    if (lower.includes('json') || lower.includes('unexpected token')) {
+      return "Received an incomplete response. Please try generating again.";
+    }
+    return raw || "Could not generate document. Please try again.";
+  };
+
   const runTransform = async (text: string, selectedMode: TransformationMode) => {
     setError(null);
-    if (!text.trim()) {
-      setError("Paste a conversation or project notes first.");
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setError("Paste a client message or project notes before generating.");
       return;
     }
-    if (text.trim().length < 3) {
-      setError("Enter at least 3 characters.");
+    if (trimmed.length < MIN_INPUT_LENGTH) {
+      setError(`Add a bit more context (at least ${MIN_INPUT_LENGTH} characters; currently ${trimmed.length}).`);
       return;
     }
-    if (text.length > 10000) {
-      setError(`Limit is 10,000 characters (${text.length.toLocaleString()} entered).`);
+    if (text.length > MAX_INPUT_LENGTH) {
+      setError(`Input exceeds the ${MAX_INPUT_LENGTH.toLocaleString()}-character limit by ${(text.length - MAX_INPUT_LENGTH).toLocaleString()} characters.`);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setError("You appear to be offline. Reconnect and try again.");
       return;
     }
 
     setIsProcessing(true);
     try {
-      const response = await transformChaos(text, selectedMode, 'english', customKey);
+      const response = await transformChaos(trimmed, selectedMode, 'english', customKey);
       const { data: result, detectedMode } = response;
+      if (!result || typeof result !== 'object') {
+        throw new Error("The server returned an empty document.");
+      }
 
       let autoSave = true;
       try {
@@ -324,7 +361,7 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
       if (user && autoSave) {
         addDoc(collection(db, 'transformations'), {
           userId: user.uid,
-          input: text,
+          input: trimmed,
           mode: detectedMode,
           requestedMode: selectedMode,
           structuredOutput: result,
@@ -332,26 +369,17 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
         }).catch(err => console.warn("Background save failed", err));
       }
 
-      navigate('/output', { state: { result, mode: detectedMode, input: text } });
+      navigate('/output', { state: { result, mode: detectedMode, input: trimmed } });
     } catch (err: any) {
       console.error(err);
-      const isQuota =
-        err.message === 'QUOTA_EXCEEDED' ||
-        err.message?.includes('429') ||
-        err.message?.toLowerCase().includes('quota');
-
-      setError(
-        isQuota
-          ? "Daily quota reached. Try again later or add your own key in Settings."
-          : err.message || "Could not generate document. Please try again."
-      );
+      setError(formatTransformError(err));
     } finally {
       setIsProcessing(false);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && input.trim()) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && input.trim() && !isOverLimit) {
       e.preventDefault();
       runTransform(input, mode);
     }
@@ -397,7 +425,7 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
                     <motion.span
                       layoutId="mode-tab-indicator"
                       transition={{ duration: 0.18, ease: EASE_OUT }}
-                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-ink"
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-accent"
                     />
                   )}
                 </button>
@@ -405,8 +433,11 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
             })}
           </div>
 
-          <span className="text-[12px] text-ink-muted font-mono tabular-nums pb-2">
-            {input.length.toLocaleString()} / 10,000
+          <span className={cn(
+            "text-[12px] font-mono tabular-nums pb-2 transition-colors",
+            isOverLimit ? "text-[#9E2A2B] font-medium" : isNearLimit ? "text-accent-hover" : "text-ink-muted"
+          )}>
+            {input.length.toLocaleString()} / {MAX_INPUT_LENGTH.toLocaleString()}
           </span>
         </div>
 
@@ -458,7 +489,7 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
               <button
                 type="button"
                 onClick={() => runTransform(input, mode)}
-                disabled={!input.trim() || isProcessing}
+                disabled={!input.trim() || isProcessing || isOverLimit}
                 className="btn-primary"
               >
                 Generate
@@ -468,10 +499,12 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
           </div>
         </div>
 
-        {error && (
-          <div className="flex items-center gap-2 pt-1 text-[13px] text-[#9E2A2B]">
+        {(error || isOverLimit) && (
+          <div role="alert" className="flex items-center gap-2 pt-1 text-[13px] text-[#9E2A2B]">
             <AlertCircle size={14} className="shrink-0" />
-            <span>{error}</span>
+            <span>
+              {error || `Input exceeds the ${MAX_INPUT_LENGTH.toLocaleString()}-character limit by ${(input.length - MAX_INPUT_LENGTH).toLocaleString()} characters.`}
+            </span>
           </div>
         )}
       </section>
@@ -535,7 +568,7 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
                 <dd className="text-ink tabular-nums">50% upfront · PKR 25,000 · 7 days</dd>
               </div>
               <div className="flex gap-3">
-                <dt className="text-[#8F5808] w-24 shrink-0">Assumption</dt>
+                <dt className="text-accent-hover w-24 shrink-0">Assumption</dt>
                 <dd className="text-ink-secondary">Client supplies domain and copy</dd>
               </div>
               <div className="flex gap-3">
@@ -562,8 +595,10 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
   const [mode, setMode] = useState<TransformationMode>(initialMode || TransformationMode.FREELANCER);
   const [language, setLanguage] = useState<'english' | 'roman_urdu'>('english');
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const lastLanguageRef = useRef<'english' | 'roman_urdu'>('english');
 
   const referenceCode = useMemo(
     () => `MUK-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
@@ -577,16 +612,19 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
 
   useEffect(() => {
     if (!initialResult) return;
-    if (language === 'english' && result === initialResult) return;
+    if (language === lastLanguageRef.current) return;
 
     let isMounted = true;
+    const prevLang = lastLanguageRef.current;
     const reTranslate = async () => {
       setIsTranslating(true);
+      setIsEditing(false);
       setNotice(null);
       try {
         const { transformChaos } = await import('./lib/gemini');
         const response = await transformChaos(input, mode, language, customKey);
         if (isMounted) {
+          lastLanguageRef.current = language;
           setResult(response.data);
           setMode(response.detectedMode);
         }
@@ -598,7 +636,8 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
           err.message?.toLowerCase().includes('quota');
         if (isMounted) {
           setNotice(isQuota ? "Daily quota reached. Translation is temporarily unavailable." : `Translation failed: ${err.message}`);
-          setLanguage(language === 'english' ? 'roman_urdu' : 'english');
+          lastLanguageRef.current = prevLang;
+          setLanguage(prevLang);
         }
       } finally {
         if (isMounted) setIsTranslating(false);
@@ -620,6 +659,170 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     );
   }
 
+  const updateField = (key: string, value: any) => {
+    setResult((prev: any) => ({ ...prev, [key]: value }));
+  };
+
+  const updateListItem = (key: string, index: number, value: string) => {
+    setResult((prev: any) => {
+      const list = Array.isArray(prev?.[key]) ? [...prev[key]] : [];
+      list[index] = value;
+      return { ...prev, [key]: list };
+    });
+  };
+
+  const addListItem = (key: string) => {
+    setResult((prev: any) => {
+      const list = Array.isArray(prev?.[key]) ? [...prev[key]] : [];
+      list.push('');
+      return { ...prev, [key]: list };
+    });
+  };
+
+  const removeListItem = (key: string, index: number) => {
+    setResult((prev: any) => {
+      const list = Array.isArray(prev?.[key]) ? [...prev[key]] : [];
+      list.splice(index, 1);
+      return { ...prev, [key]: list };
+    });
+  };
+
+  const escapeHtml = (value: string) =>
+    String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const safeSlug = (result.title || 'Mukhtalif_Brief')
+    .replace(/[^a-z0-9]+/gi, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48) || 'Mukhtalif_Brief';
+
+  const exportAsMarkdown = () => {
+    const lines: string[] = [];
+    const docLabel = mode === TransformationMode.FREELANCER ? 'Project Brief' : 'Study Plan';
+    lines.push(`# ${result.title || docLabel}`);
+    lines.push('');
+    lines.push(`**Type:** ${docLabel} | **Date:** ${formattedDate} | **Ref:** ${referenceCode}${result.confidence_score ? ` | **Confidence:** ${result.confidence_score}` : ''}`);
+    lines.push('');
+
+    if (mode === TransformationMode.FREELANCER) {
+      if (result.summary) {
+        lines.push('## 01 Executive Summary', '', result.summary, '');
+      }
+      if (result.scope?.length) {
+        lines.push('## 02 Scope of Work', '', ...result.scope.filter(Boolean).map((s: string) => `- ${s}`), '');
+      }
+      if (result.exclusions?.length) {
+        lines.push('## 03 Exclusions', '', ...result.exclusions.filter(Boolean).map((s: string) => `- ${s}`), '');
+      }
+      if (result.ambiguities?.length) {
+        lines.push('## 04 Unclear Points to Confirm', '', ...result.ambiguities.filter(Boolean).map((s: string, i: number) => `${i + 1}. ${s}`), '');
+      }
+      lines.push(
+        '## Commercial Terms',
+        '',
+        `- **Payment:** ${result.payment_terms || 'TBD'}`,
+        `- **Revisions:** ${result.revisions || 'TBD'}`,
+        `- **Timeline:** ${result.deadlines || 'TBD'}`,
+        ''
+      );
+      if (result.assumptions?.length) {
+        lines.push('## 05 Assumptions', '', ...result.assumptions.filter(Boolean).map((s: string) => `- ${s}`), '');
+      }
+      if (result.risks?.length) {
+        lines.push('## 06 Risk Considerations', '', ...result.risks.filter(Boolean).map((s: string) => `- ${s}`), '');
+      }
+      if (result.client_message) {
+        lines.push('## Client Follow-up Message', '', `> ${result.client_message.replace(/\n/g, '\n> ')}`, '');
+      }
+    } else {
+      if (result.diagnosis) {
+        lines.push('## 01 Diagnosis', '', result.diagnosis, '');
+      }
+      if (result.required_topics?.length) {
+        lines.push('## 02 Core Topics', '', result.required_topics.filter(Boolean).join(' · '), '');
+      }
+      if (result.difficulty_risks?.length) {
+        lines.push('## 03 Key Challenges', '', ...result.difficulty_risks.filter(Boolean).map((s: string) => `- ${s}`), '');
+      }
+      if (result.steps_to_complete?.length) {
+        lines.push('## 04 Action Plan', '', ...result.steps_to_complete.filter(Boolean).map((s: string, i: number) => `${i + 1}. ${s}`), '');
+      }
+    }
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${safeSlug}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportAsWord = () => {
+    const docLabel = mode === TransformationMode.FREELANCER ? 'Project Brief' : 'Study Plan';
+    const renderList = (items?: string[]) =>
+      items?.filter(Boolean).length
+        ? `<ul>${items.filter(Boolean).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+        : '';
+    const renderOrdered = (items?: string[]) =>
+      items?.filter(Boolean).length
+        ? `<ol>${items.filter(Boolean).map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ol>`
+        : '';
+
+    const bodyHtml = mode === TransformationMode.FREELANCER
+      ? `
+        ${result.summary ? `<h2>01 Executive Summary</h2><p>${escapeHtml(result.summary)}</p>` : ''}
+        ${result.scope?.length ? `<h2>02 Scope of Work</h2>${renderList(result.scope)}` : ''}
+        ${result.exclusions?.length ? `<h2>03 Exclusions</h2>${renderList(result.exclusions)}` : ''}
+        ${result.ambiguities?.length ? `<h2 style="color:#9E2A2B;">04 Unclear Points to Confirm</h2>${renderOrdered(result.ambiguities)}` : ''}
+        <h2>Commercial Terms</h2>
+        <p><strong>Payment:</strong> ${escapeHtml(result.payment_terms || 'TBD')}<br/>
+        <strong>Revisions:</strong> ${escapeHtml(result.revisions || 'TBD')}<br/>
+        <strong>Timeline:</strong> ${escapeHtml(result.deadlines || 'TBD')}</p>
+        ${result.assumptions?.length ? `<h2>05 Assumptions</h2>${renderList(result.assumptions)}` : ''}
+        ${result.risks?.length ? `<h2>06 Risk Considerations</h2>${renderList(result.risks)}` : ''}
+        ${result.client_message ? `<h2>Client Follow-up Message</h2><p>${escapeHtml(result.client_message)}</p>` : ''}
+      `
+      : `
+        ${result.diagnosis ? `<h2>01 Diagnosis</h2><p>${escapeHtml(result.diagnosis)}</p>` : ''}
+        ${result.required_topics?.length ? `<h2>02 Core Topics</h2><p>${escapeHtml(result.required_topics.filter(Boolean).join(' · '))}</p>` : ''}
+        ${result.difficulty_risks?.length ? `<h2>03 Key Challenges</h2>${renderList(result.difficulty_risks)}` : ''}
+        ${result.steps_to_complete?.length ? `<h2>04 Action Plan</h2>${renderOrdered(result.steps_to_complete)}` : ''}
+      `;
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(result.title || docLabel)}</title>
+<style>
+  body { font-family: Georgia, serif; color: #0D0B08; line-height: 1.6; max-width: 700px; margin: 24px auto; }
+  h1 { font-size: 22pt; margin-bottom: 6px; border-bottom: 1px solid #DDD6CB; padding-bottom: 8px; }
+  h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.05em; color: #6B655D; margin-top: 20px; margin-bottom: 6px; }
+  p, li { font-size: 10.5pt; color: #3F3A33; }
+  .meta { font-size: 9pt; color: #6B655D; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <div class="meta">${escapeHtml(docLabel)} · ${escapeHtml(formattedDate)} · ${escapeHtml(referenceCode)}${result.confidence_score ? ` · Confidence ${escapeHtml(result.confidence_score)}` : ''}</div>
+  <h1>${escapeHtml(result.title || docLabel)}</h1>
+  ${bodyHtml}
+</body>
+</html>`;
+
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${safeSlug}.doc`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const exportAsPDF = () => {
     const doc = new jsPDF();
     const pageWidth = 210;
@@ -636,7 +839,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.setTextColor(120, 120, 114);
+    doc.setTextColor(107, 101, 93);
     doc.text(
       `${mode === TransformationMode.FREELANCER ? 'PROJECT BRIEF' : 'STUDY PLAN'}   ·   ${formattedDate.toUpperCase()}   ·   ${referenceCode}`,
       margin,
@@ -649,16 +852,16 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     let y = 32;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(17);
-    doc.setTextColor(20, 20, 19);
+    doc.setTextColor(13, 11, 8);
     const titleLines = doc.splitTextToSize(result.title || "Untitled Document", contentWidth);
     doc.text(titleLines, margin, y);
     y += titleLines.length * 7.5 + 5;
 
-    doc.setDrawColor(230, 230, 226);
+    doc.setDrawColor(221, 214, 203);
     doc.line(margin, y, pageWidth - margin, y);
     y += 12;
 
-    const writeSection = (index: string, heading: string, lines: string[], headingColor: [number, number, number] = [20, 20, 19]) => {
+    const writeSection = (index: string, heading: string, lines: string[], headingColor: [number, number, number] = [13, 11, 8]) => {
       y = checkPageBreak(18, y);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9.5);
@@ -668,7 +871,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.setTextColor(70, 70, 66);
+      doc.setTextColor(63, 58, 51);
 
       lines.forEach((rawLine) => {
         const wrapped = doc.splitTextToSize(rawLine, contentWidth);
@@ -681,45 +884,49 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
 
     if (mode === TransformationMode.FREELANCER) {
       if (result.summary) writeSection("01", "Executive Summary", [result.summary]);
-      if (result.scope?.length) writeSection("02", "Scope of Work", result.scope.map((s: string) => `–  ${s}`));
-      if (result.exclusions?.length) writeSection("03", "Exclusions", result.exclusions.map((s: string) => `–  ${s}`));
-      if (result.ambiguities?.length) writeSection("04", "Unclear Points to Confirm", result.ambiguities.map((s: string) => `–  ${s}`), [158, 42, 43]);
+      if (result.scope?.length) writeSection("02", "Scope of Work", result.scope.filter(Boolean).map((s: string) => `–  ${s}`));
+      if (result.exclusions?.length) writeSection("03", "Exclusions", result.exclusions.filter(Boolean).map((s: string) => `–  ${s}`));
+      if (result.ambiguities?.length) writeSection("04", "Unclear Points to Confirm", result.ambiguities.filter(Boolean).map((s: string) => `–  ${s}`), [158, 42, 43]);
       writeSection("05", "Commercial Terms", [
         `Payment: ${result.payment_terms || "To be confirmed"}`,
         `Revisions: ${result.revisions || "To be confirmed"}`,
         ...(result.deadlines ? [`Timeline: ${result.deadlines}`] : [])
       ]);
-      if (result.assumptions?.length) writeSection("06", "Assumptions", result.assumptions.map((s: string) => `–  ${s}`), [143, 88, 8]);
-      if (result.risks?.length) writeSection("07", "Risk Considerations", result.risks.map((s: string) => `–  ${s}`));
+      if (result.assumptions?.length) writeSection("06", "Assumptions", result.assumptions.filter(Boolean).map((s: string) => `–  ${s}`), [178, 130, 45]);
+      if (result.risks?.length) writeSection("07", "Risk Considerations", result.risks.filter(Boolean).map((s: string) => `–  ${s}`));
     } else {
       if (result.diagnosis) writeSection("01", "Diagnosis", [result.diagnosis]);
-      if (result.required_topics?.length) writeSection("02", "Core Topics", [result.required_topics.join(" · ")]);
-      if (result.steps_to_complete?.length) writeSection("03", "Action Plan", result.steps_to_complete.map((s: string, i: number) => `${i + 1}.  ${s}`));
-      if (result.difficulty_risks?.length) writeSection("04", "Key Challenges", result.difficulty_risks.map((s: string) => `–  ${s}`), [158, 42, 43]);
+      if (result.required_topics?.length) writeSection("02", "Core Topics", [result.required_topics.filter(Boolean).join(" · ")]);
+      if (result.steps_to_complete?.length) writeSection("03", "Action Plan", result.steps_to_complete.filter(Boolean).map((s: string, i: number) => `${i + 1}.  ${s}`));
+      if (result.difficulty_risks?.length) writeSection("04", "Key Challenges", result.difficulty_risks.filter(Boolean).map((s: string) => `–  ${s}`), [158, 42, 43]);
     }
 
     y = checkPageBreak(34, Math.max(y + 10, 242));
-    doc.setDrawColor(210, 210, 205);
+    doc.setDrawColor(199, 190, 176);
     doc.line(margin, y, margin + 68, y);
     doc.line(pageWidth - margin - 52, y, pageWidth - margin, y);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.setTextColor(124, 124, 118);
+    doc.setTextColor(107, 101, 93);
     doc.text(mode === TransformationMode.FREELANCER ? "Client signature" : "Acknowledgement", margin, y + 5);
     doc.text("Date", pageWidth - margin - 52, y + 5);
 
-    doc.save(`Mukhtalif_${mode === TransformationMode.FREELANCER ? 'Brief' : 'StudyPlan'}_${Date.now()}.pdf`);
+    doc.save(`${safeSlug}.pdf`);
   };
 
   const exportAsImage = async () => {
     if (!contentRef.current) return;
+    if (isEditing) {
+      setIsEditing(false);
+      await new Promise(resolve => setTimeout(resolve, 60));
+    }
     try {
       const dataUrl = await toPng(contentRef.current, {
         cacheBust: true,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: '#FAF8F4',
       });
       const link = document.createElement('a');
-      link.download = `Mukhtalif_Brief_${Date.now()}.png`;
+      link.download = `${safeSlug}.png`;
       link.href = dataUrl;
       link.click();
     } catch (err) {
@@ -729,15 +936,70 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
   };
 
   const handleCopyMessage = async () => {
-    if (!result.client_message) return;
+    const textToCopy = result.client_message || '';
+    if (!textToCopy) return;
     try {
-      await navigator.clipboard.writeText(result.client_message);
+      await navigator.clipboard.writeText(textToCopy);
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch {
       setNotice("Could not copy automatically.");
     }
   };
+
+  const whatsappText = result.client_message
+    ? result.client_message
+    : `${result.title || 'Project Brief'}\n\n${result.summary || result.diagnosis || ''}`.trim();
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappText)}`;
+
+  const renderEditableList = (
+    key: string,
+    items: string[] | undefined,
+    bullet: string,
+    bulletClass: string,
+    textClass = "text-ink"
+  ) => (
+    <div className="space-y-2">
+      <ul className="space-y-2">
+        {(items || []).map((item: string, i: number) =>
+          isEditing ? (
+            <li key={i} className="flex items-start gap-2">
+              <span className={cn("mt-2 shrink-0", bulletClass)}>{bullet}</span>
+              <input
+                type="text"
+                value={item}
+                onChange={(e) => updateListItem(key, i, e.target.value)}
+                className="input-field py-1.5 text-[13.5px]"
+              />
+              <button
+                type="button"
+                onClick={() => removeListItem(key, i)}
+                className="p-1.5 mt-0.5 text-ink-muted hover:text-[#9E2A2B] transition-colors cursor-pointer shrink-0"
+                aria-label="Remove item"
+              >
+                <X size={13} />
+              </button>
+            </li>
+          ) : (
+            <li key={i} className={cn("flex gap-2.5 text-[14px] leading-[1.55]", textClass)}>
+              <span className={cn("shrink-0", bulletClass)}>{bullet}</span>
+              <span>{item}</span>
+            </li>
+          )
+        )}
+      </ul>
+      {isEditing && (
+        <button
+          type="button"
+          onClick={() => addListItem(key)}
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-accent-hover hover:text-ink transition-colors cursor-pointer pt-1"
+        >
+          <Plus size={12} />
+          Add item
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="max-w-[700px] mx-auto space-y-10">
@@ -748,7 +1010,19 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
           Workspace
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsEditing(prev => !prev)}
+            className={cn(
+              "btn-secondary py-1.5",
+              isEditing && "border-accent text-accent-hover bg-accent-soft/60"
+            )}
+          >
+            {isEditing ? <Check size={13} /> : <Pencil size={13} />}
+            {isEditing ? 'Done' : 'Edit'}
+          </button>
+
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as 'english' | 'roman_urdu')}
@@ -760,11 +1034,19 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
             <option value="roman_urdu">Roman Urdu</option>
           </select>
 
-          <button onClick={exportAsImage} className="btn-secondary py-1.5">
+          <button onClick={exportAsMarkdown} className="btn-secondary py-1.5" title="Download Markdown">
+            MD
+          </button>
+
+          <button onClick={exportAsWord} className="btn-secondary py-1.5" title="Download Word document">
+            DOC
+          </button>
+
+          <button onClick={exportAsImage} className="btn-secondary py-1.5" title="Download PNG image">
             PNG
           </button>
 
-          <button onClick={exportAsPDF} className="btn-primary py-1.5">
+          <button onClick={exportAsPDF} className="btn-primary py-1.5" title="Download PDF">
             <Download size={13} />
             PDF
           </button>
@@ -772,7 +1054,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
       </div>
 
       {notice && (
-        <div className="flex items-center justify-between gap-3 text-[13px] text-[#8F5808] pb-3 border-b border-border-subtle">
+        <div className="flex items-center justify-between gap-3 text-[13px] text-accent-hover pb-3 border-b border-border-subtle">
           <span>{notice}</span>
           <button onClick={() => setNotice(null)} className="hover:text-ink cursor-pointer" aria-label="Dismiss">
             <X size={14} />
@@ -798,91 +1080,122 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                 {result.confidence_score && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums text-ink-secondary">Confidence {result.confidence_score}</span>
+                    <span className="tabular-nums text-accent-hover font-medium">Confidence {result.confidence_score}</span>
                   </>
                 )}
               </div>
 
-              <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.025em] leading-[1.2] text-ink">
-                {result.title || "Project Specification"}
-              </h1>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={result.title || ''}
+                  onChange={(e) => updateField('title', e.target.value)}
+                  className="input-field text-[22px] sm:text-[26px] font-display font-semibold tracking-[-0.02em] py-2"
+                  aria-label="Document title"
+                />
+              ) : (
+                <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.025em] leading-[1.2] text-ink">
+                  {result.title || "Project Specification"}
+                </h1>
+              )}
             </header>
 
             {mode === TransformationMode.FREELANCER ? (
               <div className="space-y-10">
                 <section className="space-y-2.5">
                   <h2 className="text-[12px] font-medium text-ink-muted">
-                    <span className="font-mono mr-2 tabular-nums">01</span>Executive summary
+                    <span className="font-mono mr-2 tabular-nums text-accent-hover">01</span>Executive summary
                   </h2>
-                  <p className="text-[15px] text-ink-secondary leading-[1.7]">
-                    {result.summary}
-                  </p>
+                  {isEditing ? (
+                    <textarea
+                      value={result.summary || ''}
+                      onChange={(e) => updateField('summary', e.target.value)}
+                      rows={3}
+                      className="input-field text-[14.5px] leading-[1.65] resize-y"
+                      aria-label="Executive summary"
+                    />
+                  ) : (
+                    <p className="text-[15px] text-ink-secondary leading-[1.7]">
+                      {result.summary}
+                    </p>
+                  )}
                 </section>
 
                 <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8 pt-8 border-t border-border-subtle">
                   <section className="space-y-3">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">02</span>Scope of work
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">02</span>Scope of work
                     </h2>
-                    <ul className="space-y-2">
-                      {result.scope?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-[14px] text-ink leading-[1.55]">
-                          <span className="text-[#1F6A4A] shrink-0">–</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderEditableList('scope', result.scope, '–', 'text-[#1F6A4A]', 'text-ink')}
                   </section>
 
                   <section className="space-y-3">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">03</span>Exclusions
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">03</span>Exclusions
                     </h2>
-                    <ul className="space-y-2">
-                      {result.exclusions?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
-                          <span className="text-ink-muted shrink-0">–</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderEditableList('exclusions', result.exclusions, '–', 'text-ink-muted', 'text-ink-secondary')}
                   </section>
                 </div>
 
-                {result.ambiguities && result.ambiguities.length > 0 && (
+                {(isEditing || (result.ambiguities && result.ambiguities.length > 0)) && (
                   <section className="pt-8 border-t border-border-subtle space-y-3">
                     <h2 className="text-[12px] font-medium text-[#9E2A2B]">
                       <span className="font-mono mr-2 tabular-nums">04</span>Unclear points to confirm
                     </h2>
-                    <ul className="space-y-2 rounded-lg bg-[#FDF6F6] p-5">
-                      {result.ambiguities.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-3 text-[14px] text-[#5C1D1E] leading-[1.55]">
-                          <span className="font-mono text-[12px] text-[#9E2A2B]/80 mt-0.5 tabular-nums shrink-0">{i + 1}.</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="rounded-lg bg-[#F7EEEE] p-5">
+                      {renderEditableList('ambiguities', result.ambiguities, '–', 'text-[#9E2A2B]/80', 'text-[#5C1D1E]')}
+                    </div>
                   </section>
                 )}
 
                 <section className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-7 border-y border-border-subtle">
                   <div className="space-y-1">
                     <div className="text-[12px] text-ink-muted">Payment</div>
-                    <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.payment_terms || "TBD"}</div>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={result.payment_terms || ''}
+                        onChange={(e) => updateField('payment_terms', e.target.value)}
+                        className="input-field py-1.5 text-[13px]"
+                        placeholder="TBD"
+                      />
+                    ) : (
+                      <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.payment_terms || "TBD"}</div>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <div className="text-[12px] text-ink-muted">Revisions</div>
-                    <div className="text-[13.5px] font-medium text-ink leading-snug">{result.revisions || "2 rounds"}</div>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={result.revisions || ''}
+                        onChange={(e) => updateField('revisions', e.target.value)}
+                        className="input-field py-1.5 text-[13px]"
+                        placeholder="2 rounds"
+                      />
+                    ) : (
+                      <div className="text-[13.5px] font-medium text-ink leading-snug">{result.revisions || "2 rounds"}</div>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <div className="text-[12px] text-ink-muted">Timeline</div>
-                    <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.deadlines || "TBD"}</div>
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        value={result.deadlines || ''}
+                        onChange={(e) => updateField('deadlines', e.target.value)}
+                        className="input-field py-1.5 text-[13px]"
+                        placeholder="TBD"
+                      />
+                    ) : (
+                      <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.deadlines || "TBD"}</div>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <div className="text-[12px] text-ink-muted">Risk level</div>
                     <div className={cn(
                       "text-[13.5px] font-medium leading-snug",
-                      result.risks?.length > 2 ? "text-[#9E2A2B]" : "text-[#8F5808]"
+                      result.risks?.length > 2 ? "text-[#9E2A2B]" : "text-accent-hover"
                     )}>
                       {result.risks?.length > 2 ? "High" : "Moderate"}
                     </div>
@@ -892,30 +1205,16 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                 <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8">
                   <section className="space-y-3">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">05</span>Assumptions
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">05</span>Assumptions
                     </h2>
-                    <ul className="space-y-2">
-                      {result.assumptions?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
-                          <span className="text-ink-muted shrink-0">·</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderEditableList('assumptions', result.assumptions, '·', 'text-ink-muted', 'text-ink-secondary')}
                   </section>
 
                   <section className="space-y-3">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">06</span>Risk considerations
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">06</span>Risk considerations
                     </h2>
-                    <ul className="space-y-2">
-                      {result.risks?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
-                          <span className="text-[#8F5808] shrink-0">·</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderEditableList('risks', result.risks, '·', 'text-accent-hover', 'text-ink-secondary')}
                   </section>
                 </div>
 
@@ -939,71 +1238,103 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
               <div className="space-y-9">
                 <section className="space-y-2.5">
                   <h2 className="text-[12px] font-medium text-ink-muted">
-                    <span className="font-mono mr-2 tabular-nums">01</span>Diagnosis
+                    <span className="font-mono mr-2 tabular-nums text-accent-hover">01</span>Diagnosis
                   </h2>
-                  <p className="text-[15px] text-ink-secondary leading-[1.7]">{result.diagnosis}</p>
+                  {isEditing ? (
+                    <textarea
+                      value={result.diagnosis || ''}
+                      onChange={(e) => updateField('diagnosis', e.target.value)}
+                      rows={3}
+                      className="input-field text-[14.5px] leading-[1.65] resize-y"
+                      aria-label="Diagnosis"
+                    />
+                  ) : (
+                    <p className="text-[15px] text-ink-secondary leading-[1.7]">{result.diagnosis}</p>
+                  )}
                 </section>
 
                 <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8 pt-7 border-t border-border-subtle">
                   <section className="space-y-2.5">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">02</span>Core topics
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">02</span>Core topics
                     </h2>
-                    <p className="text-[14px] text-ink-secondary leading-[1.6]">
-                      {(result.required_topics || []).join(' · ')}
-                    </p>
+                    {isEditing ? (
+                      renderEditableList('required_topics', result.required_topics, '·', 'text-accent-hover', 'text-ink-secondary')
+                    ) : (
+                      <p className="text-[14px] text-ink-secondary leading-[1.6]">
+                        {(result.required_topics || []).join(' · ')}
+                      </p>
+                    )}
                   </section>
                   <section className="space-y-2.5">
                     <h2 className="text-[12px] font-medium text-ink-muted">
-                      <span className="font-mono mr-2 tabular-nums">03</span>Key challenges
+                      <span className="font-mono mr-2 tabular-nums text-accent-hover">03</span>Key challenges
                     </h2>
-                    <ul className="space-y-2">
-                      {result.difficulty_risks?.map((risk: string, i: number) => (
-                        <li key={i} className="text-[14px] text-ink-secondary flex gap-2 leading-[1.55]">
-                          <span className="text-[#8F5808] shrink-0">·</span>
-                          <span>{risk}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {renderEditableList('difficulty_risks', result.difficulty_risks, '·', 'text-accent-hover', 'text-ink-secondary')}
                   </section>
                 </div>
 
                 <section className="space-y-3 pt-7 border-t border-border-subtle">
                   <h2 className="text-[12px] font-medium text-ink-muted">
-                    <span className="font-mono mr-2 tabular-nums">04</span>Action plan
+                    <span className="font-mono mr-2 tabular-nums text-accent-hover">04</span>Action plan
                   </h2>
-                  <ol className="divide-y divide-border-subtle">
-                    {result.steps_to_complete?.map((step: string, i: number) => (
-                      <li key={i} className="py-3 flex gap-4 text-[14px] text-ink-secondary leading-[1.6]">
-                        <span className="font-mono text-[12px] text-ink-muted mt-0.5 tabular-nums shrink-0">
-                          {String(i + 1).padStart(2, '0')}
-                        </span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
+                  {isEditing ? (
+                    renderEditableList('steps_to_complete', result.steps_to_complete, '–', 'text-accent-hover', 'text-ink-secondary')
+                  ) : (
+                    <ol className="divide-y divide-border-subtle">
+                      {result.steps_to_complete?.map((step: string, i: number) => (
+                        <li key={i} className="py-3 flex gap-4 text-[14px] text-ink-secondary leading-[1.6]">
+                          <span className="font-mono text-[12px] text-accent-hover mt-0.5 tabular-nums shrink-0">
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </section>
               </div>
             )}
           </article>
 
           {/* Subtle Client Message Block */}
-          {mode === TransformationMode.FREELANCER && result.client_message && (
+          {mode === TransformationMode.FREELANCER && (isEditing || result.client_message) && (
             <section className="space-y-4 pt-2">
-              <div className="flex items-baseline justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <h2 className="text-[13px] font-medium text-ink">Client follow-up message</h2>
-                <button
-                  onClick={handleCopyMessage}
-                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
-                >
-                  {copied ? <Check size={14} className="text-[#1F6A4A]" /> : <Copy size={14} />}
-                  {copied ? 'Copied' : 'Copy'}
-                </button>
+                <div className="flex items-center gap-4">
+                  <button
+                    onClick={handleCopyMessage}
+                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                  >
+                    {copied ? <Check size={14} className="text-[#1F6A4A]" /> : <Copy size={14} />}
+                    {copied ? 'Copied' : 'Copy'}
+                  </button>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-hover hover:text-ink transition-colors"
+                  >
+                    <MessageCircle size={14} />
+                    WhatsApp
+                  </a>
+                </div>
               </div>
 
-              <div className="rounded-lg bg-surface-muted/80 px-6 py-5 text-[14px] text-ink-secondary leading-[1.65]">
-                {result.client_message}
-              </div>
+              {isEditing ? (
+                <textarea
+                  value={result.client_message || ''}
+                  onChange={(e) => updateField('client_message', e.target.value)}
+                  rows={4}
+                  className="input-field bg-surface-muted/70 px-6 py-4 text-[14px] text-ink-secondary leading-[1.65] resize-y"
+                  aria-label="Client follow-up message"
+                />
+              ) : (
+                <div className="rounded-lg bg-surface-muted/80 px-6 py-5 text-[14px] text-ink-secondary leading-[1.65] whitespace-pre-line">
+                  {result.client_message}
+                </div>
+              )}
             </section>
           )}
         </>
@@ -1451,7 +1782,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 16, opacity: 0 }}
             transition={{ duration: 0.16, ease: EASE_OUT }}
-            className="fixed bottom-18 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-ink text-white rounded-lg px-4 py-2.5 shadow-lg flex items-center justify-between gap-4"
+            className="fixed bottom-18 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-ink text-canvas rounded-lg px-4 py-2.5 shadow-lg flex items-center justify-between gap-4"
           >
             <span className="text-[13px] font-medium tabular-nums">
               {selectedIds.length} selected
@@ -1460,19 +1791,19 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
               <button
                 onClick={(e) => { e.stopPropagation(); handleBulkExport(); }}
                 disabled={isExporting}
-                className="px-2.5 py-1.5 text-[12px] font-medium bg-white/15 hover:bg-white/25 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-2.5 py-1.5 text-[12px] font-medium bg-canvas/15 hover:bg-canvas/25 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
               >
                 Export ZIP
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); handleBulkDelete(); }}
-                className="px-2.5 py-1.5 text-[12px] font-medium bg-red-600/90 hover:bg-red-600 rounded-md transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 text-[12px] font-medium bg-[#9E2A2B] hover:bg-[#872223] text-canvas rounded-md transition-colors cursor-pointer"
               >
                 Delete
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setSelectedIds([]); }}
-                className="p-1 text-white/70 hover:text-white cursor-pointer"
+                className="p-1 text-canvas/70 hover:text-canvas cursor-pointer"
                 aria-label="Clear selection"
               >
                 <X size={14} />
@@ -1552,7 +1883,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
                         aria-label={selected ? 'Deselect brief' : 'Select brief'}
                         className={cn(
                           "mt-1 w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
-                          selected ? "bg-ink border-ink text-white" : "border-border-strong bg-surface hover:border-ink/60"
+                          selected ? "bg-accent border-accent text-canvas" : "border-border-strong bg-surface hover:border-accent"
                         )}
                       >
                         {selected && <Check size={10} strokeWidth={3} />}
@@ -1906,25 +2237,25 @@ const AdminPage = ({ user }: { user: User | null }) => {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData}>
               <defs>
-                <linearGradient id="inkArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#141413" stopOpacity={0.07} />
-                  <stop offset="95%" stopColor="#141413" stopOpacity={0} />
+                <linearGradient id="amberArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#C8963A" stopOpacity={0.18} />
+                  <stop offset="95%" stopColor="#C8963A" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#EAEAE6" vertical={false} />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7C7C76', fontSize: 11 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#7C7C76', fontSize: 11 }} width={30} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#DDD6CB" vertical={false} />
+              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6B655D', fontSize: 11 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6B655D', fontSize: 11 }} width={30} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#FFFFFF',
-                  border: '1px solid #EAEAE6',
+                  backgroundColor: '#FAF8F4',
+                  border: '1px solid #DDD6CB',
                   borderRadius: '8px',
                   fontSize: '12px',
-                  color: '#141413',
-                  boxShadow: '0 2px 8px rgba(20,20,19,0.05)'
+                  color: '#0D0B08',
+                  boxShadow: '0 2px 8px rgba(13,11,8,0.06)'
                 }}
               />
-              <Area type="monotone" dataKey="load" stroke="#141413" fillOpacity={1} fill="url(#inkArea)" strokeWidth={1.75} />
+              <Area type="monotone" dataKey="load" stroke="#C8963A" fillOpacity={1} fill="url(#amberArea)" strokeWidth={1.75} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -1940,7 +2271,7 @@ const AdminPage = ({ user }: { user: User | null }) => {
                 <span className="font-mono tabular-nums text-ink">{freelancerPct}%</span>
               </div>
               <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                <div className="h-full bg-ink rounded-full" style={{ width: `${freelancerPct}%` }} />
+                <div className="h-full bg-accent rounded-full" style={{ width: `${freelancerPct}%` }} />
               </div>
             </div>
             <div className="space-y-1.5">

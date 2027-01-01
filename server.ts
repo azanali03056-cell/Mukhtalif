@@ -157,6 +157,40 @@ async function startServer() {
     }
   });
 
+  // Insights API - Secure Backend Processing
+  app.post('/api/insights', apiLimiter, async (req, res) => {
+    const { history, customKey } = req.body || {};
+
+    if (!Array.isArray(history) || history.length === 0) {
+      return res.status(400).json({ error: 'History array is required and must be non-empty.' });
+    }
+
+    try {
+      const { generateInsights } = await import('./src/lib/gemini.ts');
+      const insights = await generateInsights(history, customKey, true);
+      res.json({ insights });
+    } catch (error: any) {
+      console.error('Insights API error:', error);
+
+      if (!process.env.GEMINI_API_KEY && !customKey) {
+        return res.status(401).json({
+          error: 'GEMINI_API_KEY is missing on the server. Please configure it in your environment variables.',
+          type: 'CONFIG_MISSING'
+        });
+      }
+
+      const isQuota =
+        error?.message === 'QUOTA_EXCEEDED' ||
+        error?.message?.includes('429') ||
+        error?.message?.toLowerCase().includes('quota');
+
+      res.status(isQuota ? 429 : 500).json({
+        error: error?.message || 'Insights generation failed',
+        type: isQuota ? 'QUOTA_EXCEEDED' : 'GENERIC'
+      });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
