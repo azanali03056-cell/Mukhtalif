@@ -310,7 +310,18 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
       const response = await transformChaos(text, selectedMode, 'english', customKey);
       const { data: result, detectedMode } = response;
 
-      if (user) {
+      let autoSave = true;
+      try {
+        const savedPrefs = localStorage.getItem('MUKHTALIF_PREFS');
+        if (savedPrefs) {
+          const parsed = JSON.parse(savedPrefs);
+          if (typeof parsed.persistence === 'boolean') autoSave = parsed.persistence;
+        }
+      } catch {
+        // Default to auto-save enabled if preferences cannot be read
+      }
+
+      if (user && autoSave) {
         addDoc(collection(db, 'transformations'), {
           userId: user.uid,
           input: text,
@@ -1609,11 +1620,27 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
 // --- Settings Page (Editorial Ruled Layout) ---
 
 const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; customKey: string | null; onKeyUpdate: (key: string | null) => void }) => {
-  const [prefs, setPrefs] = useState({
-    defaultMode: 'freelancer',
-    detailVelocity: 'maximum',
-    persistence: true
+  const [prefs, setPrefs] = useState(() => {
+    const defaults = {
+      defaultMode: 'freelancer',
+      detailVelocity: 'maximum',
+      persistence: true
+    };
+    try {
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('MUKHTALIF_PREFS') : null;
+      return saved ? { ...defaults, ...JSON.parse(saved) } : defaults;
+    } catch {
+      return defaults;
+    }
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('MUKHTALIF_PREFS', JSON.stringify(prefs));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [prefs]);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -1740,13 +1767,13 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
                 aria-checked={prefs.persistence}
                 onClick={() => setPrefs(p => ({ ...p, persistence: !p.persistence }))}
                 className={cn(
-                  "w-9 h-5 rounded-full transition-colors relative shrink-0 cursor-pointer",
+                  "relative inline-flex items-center w-9 h-5 rounded-full transition-colors duration-150 shrink-0 cursor-pointer",
                   prefs.persistence ? "bg-ink" : "bg-border-strong"
                 )}
               >
                 <span className={cn(
-                  "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform",
-                  prefs.persistence ? "translate-x-4" : "translate-x-0.5"
+                  "pointer-events-none absolute top-0.5 left-0 w-4 h-4 rounded-full bg-white shadow-xs transition-transform duration-150",
+                  prefs.persistence ? "translate-x-[18px]" : "translate-x-0.5"
                 )} />
               </button>
             </div>
