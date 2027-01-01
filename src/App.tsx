@@ -6,9 +6,6 @@ import {
   History,
   Settings,
   ArrowRight,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
   ChevronLeft,
   Download,
   Trash2,
@@ -18,15 +15,14 @@ import {
   RefreshCw,
   X,
   AlertCircle,
-  MessageSquare,
   Pencil,
   Copy,
   Eye,
   EyeOff,
   LogOut,
-  Loader2,
-  Image as ImageIcon,
-  ShieldCheck
+  SlidersHorizontal,
+  ArrowUpRight,
+  Minus
 } from 'lucide-react';
 import { db, auth } from './lib/firebase';
 import { onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut, User } from 'firebase/auth';
@@ -44,16 +40,17 @@ function cn(...inputs: ClassValue[]) {
 }
 
 const SYSTEM_KEY_ACTIVE = typeof process !== 'undefined' && process.env && !!process.env.GEMINI_API_KEY;
+const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
-// --- Shared Brand & Icons ---
+// --- Minimal Brand Marks ---
 
-const BrandMark = ({ className = "w-7 h-7" }: { className?: string }) => (
+const BrandMark = ({ className = "w-6 h-6" }: { className?: string }) => (
   <svg viewBox="0 0 32 32" className={className} fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <rect width="32" height="32" rx="6" fill="#0F172A" />
+    <rect width="32" height="32" rx="7" fill="#141413" />
     <path
-      d="M9 22V10l7 6 7-6v12"
+      d="M9.5 21.5V10.5l6.5 5.5 6.5-5.5v11"
       stroke="#FFFFFF"
-      strokeWidth="2.4"
+      strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
@@ -69,7 +66,7 @@ const GoogleIcon = () => (
   </svg>
 );
 
-// --- Layout Shell (3-Zone Top Bar Contract) ---
+// --- Application Shell ---
 
 const Layout = ({ children, user }: { children: React.ReactNode; user: User | null }) => {
   const navigate = useNavigate();
@@ -86,21 +83,19 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
-      <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm border-b border-border-subtle">
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
+      <header className="sticky top-0 z-40 bg-canvas/90 backdrop-blur-md border-b border-border-subtle">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-8">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <BrandMark className="w-7 h-7" />
-            <span className="font-display font-semibold text-base tracking-tight text-ink">
+            <BrandMark className="w-[22px] h-[22px]" />
+            <span className="font-display font-semibold text-[15px] tracking-[-0.02em] text-ink">
               Mukhtalif
             </span>
           </button>
 
-          {/* Zone 2: Clean Typography Nav Links */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="Primary navigation">
+          <nav className="hidden md:flex items-center gap-6" aria-label="Primary navigation">
             {navItems.map((item) => {
               const active = isActive(item.path);
               return (
@@ -108,41 +103,44 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
                   key={item.path}
                   onClick={() => navigate(item.path)}
                   className={cn(
-                    "relative h-16 flex items-center text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
-                    active ? "text-ink" : "text-ink-secondary hover:text-ink"
+                    "relative h-14 flex items-center text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer",
+                    active ? "text-ink" : "text-ink-muted hover:text-ink"
                   )}
                 >
                   {item.label}
                   {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent" />
+                    <motion.span
+                      layoutId="nav-underline"
+                      transition={{ duration: 0.2, ease: EASE_OUT }}
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-ink"
+                    />
                   )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
           <div className="flex items-center shrink-0">
             {user && !user.isAnonymous ? (
               <button
                 onClick={() => navigate('/settings')}
-                className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-md hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex items-center gap-2 py-1 pl-1 pr-2 rounded-full hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <div className="w-7 h-7 rounded-full overflow-hidden border border-border-strong bg-surface-muted flex items-center justify-center text-xs font-medium text-ink">
+                <div className="w-6 h-6 rounded-full overflow-hidden border border-border-subtle bg-surface-muted flex items-center justify-center text-[11px] font-medium text-ink">
                   {user.photoURL ? (
                     <img src={user.photoURL} alt={user.displayName || 'Account'} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                   ) : (
                     user.displayName?.[0] || 'U'
                   )}
                 </div>
-                <span className="hidden sm:inline text-sm font-medium text-ink max-w-[120px] truncate">
+                <span className="hidden sm:inline text-[13px] font-medium text-ink-secondary max-w-[110px] truncate">
                   {user.displayName?.split(' ')[0] || 'Account'}
                 </span>
               </button>
             ) : (
               <button
                 onClick={() => navigate('/settings')}
-                className="px-3.5 py-2 text-sm font-medium text-white bg-accent rounded-md hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="text-[13px] font-medium text-ink-secondary hover:text-ink transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Sign in
               </button>
@@ -151,14 +149,21 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-14 pb-28 md:pb-16">
-        {children}
+      <main className="flex-1 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-12 sm:pt-16 pb-28 md:pb-20">
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: EASE_OUT }}
+        >
+          {children}
+        </motion.div>
       </main>
 
-      <footer className="hidden md:block border-t border-border-subtle bg-surface">
-        <div className="max-w-5xl mx-auto px-8 py-6 flex items-center justify-between text-xs text-ink-muted">
-          <span>Mukhtalif · Project brief and contract generator</span>
-          <div className="flex items-center gap-6">
+      <footer className="hidden md:block border-t border-border-subtle">
+        <div className="max-w-4xl mx-auto px-8 py-6 flex items-center justify-between text-[12px] text-ink-muted">
+          <span>Mukhtalif</span>
+          <div className="flex items-center gap-5">
             <button onClick={() => navigate('/')} className="hover:text-ink transition-colors cursor-pointer">Workspace</button>
             <button onClick={() => navigate('/history')} className="hover:text-ink transition-colors cursor-pointer">History</button>
             <button onClick={() => navigate('/settings')} className="hover:text-ink transition-colors cursor-pointer">Settings</button>
@@ -166,8 +171,7 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border-subtle z-50 h-16 px-4 grid grid-cols-3">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-canvas/95 backdrop-blur-md border-t border-border-subtle z-50 h-14 px-4 grid grid-cols-3">
         {navItems.map((item) => {
           const active = isActive(item.path);
           return (
@@ -175,11 +179,11 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
               key={item.path}
               onClick={() => navigate(item.path)}
               className={cn(
-                "flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer",
-                active ? "text-accent" : "text-ink-muted"
+                "flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors cursor-pointer",
+                active ? "text-ink" : "text-ink-muted"
               )}
             >
-              <item.icon size={18} strokeWidth={active ? 2.2 : 1.75} />
+              <item.icon size={17} strokeWidth={active ? 2 : 1.6} />
               <span>{item.label}</span>
             </button>
           );
@@ -189,87 +193,95 @@ const Layout = ({ children, user }: { children: React.ReactNode; user: User | nu
   );
 };
 
-// --- Processing View ---
+// --- Minimal Progress State ---
 
 const ProcessingView = () => {
   const steps = [
-    "Reading conversation context",
+    "Reading conversation",
     "Extracting scope and deliverables",
-    "Identifying missing or unclear terms",
-    "Drafting assumptions and commercial terms",
-    "Formatting final document"
+    "Flagging ambiguities and risks",
+    "Structuring terms and assumptions",
+    "Finalizing document"
   ];
   const [currentStep, setCurrentStep] = useState(0);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentStep((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
-    }, 1100);
+    }, 1050);
     return () => clearInterval(interval);
   }, [steps.length]);
 
-  return (
-    <div className="max-w-lg mx-auto py-16 sm:py-24">
-      <div className="panel p-8 sm:p-10 space-y-8">
-        <div className="flex items-center gap-3.5">
-          <Loader2 className="w-5 h-5 text-accent animate-spin shrink-0" />
-          <div>
-            <h2 className="text-lg font-semibold text-ink">Drafting your document</h2>
-            <p className="text-sm text-ink-secondary">This usually takes a few seconds.</p>
-          </div>
-        </div>
+  const progress = ((currentStep + 1) / steps.length) * 100;
 
-        <ol className="space-y-3.5 border-t border-border-subtle pt-6">
-          {steps.map((step, idx) => {
-            const done = idx < currentStep;
-            const active = idx === currentStep;
-            return (
-              <li key={step} className="flex items-center gap-3 text-sm">
-                <div className={cn(
-                  "w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-xs font-medium transition-colors",
-                  done ? "bg-emerald-700 text-white" : active ? "bg-accent text-white" : "bg-surface-muted text-ink-muted"
-                )}>
-                  {done ? <Check size={12} strokeWidth={2.5} /> : <span className="tabular-nums">{idx + 1}</span>}
-                </div>
-                <span className={cn(
-                  "transition-colors",
-                  active ? "text-ink font-medium" : done ? "text-ink-secondary" : "text-ink-muted"
-                )}>
-                  {step}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+  return (
+    <div className="max-w-sm mx-auto py-24 space-y-8">
+      <div className="space-y-3">
+        <p className="text-[14px] font-medium text-ink">Drafting agreement</p>
+        <div className="w-full h-[2px] bg-border-subtle rounded-full overflow-hidden">
+          <motion.div
+            className="h-full bg-ink"
+            initial={{ width: '10%' }}
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+          />
+        </div>
       </div>
+
+      <ul className="space-y-3">
+        {steps.map((step, idx) => {
+          const done = idx < currentStep;
+          const active = idx === currentStep;
+          return (
+            <li
+              key={step}
+              className={cn(
+                "flex items-center gap-3 text-[13px] transition-colors duration-200",
+                active ? "text-ink font-medium" : done ? "text-ink-secondary" : "text-ink-muted/60"
+              )}
+            >
+              <span className="w-4 flex items-center justify-center shrink-0">
+                {done ? (
+                  <Check size={13} strokeWidth={2} className="text-[#1F6A4A]" />
+                ) : active ? (
+                  <span className="w-1.5 h-1.5 rounded-full bg-ink" />
+                ) : (
+                  <Minus size={10} className="text-border-strong" />
+                )}
+              </span>
+              <span>{step}</span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 };
 
-// --- Sample Inputs ---
+// --- Samples ---
 
 const SAMPLES = [
   {
-    title: "WhatsApp client chat (Mixed Urdu)",
+    title: "WhatsApp client chat",
+    meta: "Mixed Urdu · Logo & website",
     mode: TransformationMode.FREELANCER,
-    summary: "Logo + website brief with vague timeline and hosting question.",
     input: "Bhai logo ready hai? Dekho client ko kal dikhana hai. Colors bold rakho, blue aur silver use karna. 15k fix tha na? Usmein 2 modifications bhi hongi. Hosting ka bataya tha maine domain tumhari taraf se hai?"
   },
   {
     title: "SaaS dashboard request",
+    meta: "Ambiguous scope · Unlimited revisions",
     mode: TransformationMode.FREELANCER,
-    summary: "Ambiguous scope mentioning unlimited revisions and tight deadline.",
     input: "I need a dashboard. It should look like Airbnb but simpler. Include charts for sales, user growth, and maybe a map. Deadline is next Friday. Payment 50% upfront, rest on delivery. Revisions are unlimited right?"
   },
   {
-    title: "Mobile app estimate notes",
+    title: "Mobile app notes",
+    meta: "E-commerce · Unconfirmed budget",
     mode: TransformationMode.FREELANCER,
-    summary: "E-commerce app requirements with Firebase, Stripe, and no budget.",
     input: "Mobile app for e-commerce. Auth using Firebase. Payment gateway: Stripe. Product list, single product view, cart. Push notifications also. Need it in 1 month. No budget yet, give me an estimate."
   }
 ];
 
-// --- Workspace / Home Page ---
+// --- Workspace Page ---
 
 const HomePage = ({ user, customKey }: { user: User | null; customKey: string | null }) => {
   const [input, setInput] = useState('');
@@ -281,15 +293,15 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
   const runTransform = async (text: string, selectedMode: TransformationMode) => {
     setError(null);
     if (!text.trim()) {
-      setError("Please paste a message or project notes before generating.");
+      setError("Paste a conversation or project notes first.");
       return;
     }
     if (text.trim().length < 3) {
-      setError("Please enter at least 3 characters.");
+      setError("Enter at least 3 characters.");
       return;
     }
     if (text.length > 10000) {
-      setError(`Input exceeds the 10,000 character limit (${text.length.toLocaleString()} entered).`);
+      setError(`Limit is 10,000 characters (${text.length.toLocaleString()} entered).`);
       return;
     }
 
@@ -317,132 +329,150 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
         err.message?.includes('429') ||
         err.message?.toLowerCase().includes('quota');
 
-      if (isQuota) {
-        setError("Daily analysis quota reached. Please try again later or add your own API key in Settings.");
-      } else {
-        setError(err.message || "Could not generate document. Please try again.");
-      }
+      setError(
+        isQuota
+          ? "Daily quota reached. Try again later or add your own key in Settings."
+          : err.message || "Could not generate document. Please try again."
+      );
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && input.trim()) {
+      e.preventDefault();
+      runTransform(input, mode);
     }
   };
 
   if (isProcessing) return <ProcessingView />;
 
   return (
-    <div className="space-y-16">
-      {/* Focused Hero */}
-      <section className="max-w-2xl space-y-4">
-        <p className="text-sm font-medium text-accent">
-          Prevent freelance disputes before they happen
-        </p>
-        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.1]">
+    <div className="space-y-16 sm:space-y-20">
+      {/* Quiet Editorial Hero */}
+      <section className="max-w-xl space-y-3.5">
+        <h1 className="text-[32px] sm:text-[42px] font-semibold tracking-[-0.03em] leading-[1.12] text-ink">
           Turn client chats into clear agreements.
         </h1>
-        <p className="text-base sm:text-lg text-ink-secondary leading-relaxed">
-          Paste messy WhatsApp conversations or informal notes in English or Roman Urdu. Mukhtalif structures scope, exclusions, assumptions, and unclear points into a client-ready brief.
+        <p className="text-[15px] sm:text-[16px] text-ink-secondary leading-[1.6]">
+          Paste informal WhatsApp messages or rough notes in English or Roman Urdu. Get structured scope, exclusions, assumptions, and flagged ambiguities before work begins.
         </p>
       </section>
 
-      {/* Main Composer Card */}
-      <section className="panel overflow-hidden shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border-subtle bg-surface-muted/60">
-          <div className="flex items-center gap-1 p-0.5 bg-surface-muted border border-border-subtle rounded-md" role="tablist" aria-label="Document type">
+      {/* Writing Sheet Composer */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-5" role="tablist" aria-label="Document type">
             {[
-              { value: TransformationMode.FREELANCER, label: 'Project Brief' },
-              { value: TransformationMode.STUDENT, label: 'Study Plan' },
-              { value: TransformationMode.AUTO, label: 'Auto-detect' },
-            ].map((option) => (
-              <button
-                key={option.value}
-                role="tab"
-                aria-selected={mode === option.value}
-                onClick={() => setMode(option.value)}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-medium rounded transition-all whitespace-nowrap cursor-pointer",
-                  mode === option.value
-                    ? "bg-surface text-ink shadow-xs"
-                    : "text-ink-secondary hover:text-ink"
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
+              { value: TransformationMode.FREELANCER, label: 'Project brief' },
+              { value: TransformationMode.STUDENT, label: 'Study plan' },
+              { value: TransformationMode.AUTO, label: 'Auto' },
+            ].map((opt) => {
+              const active = mode === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMode(opt.value)}
+                  className={cn(
+                    "relative pb-2 text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap",
+                    active ? "text-ink" : "text-ink-muted hover:text-ink-secondary"
+                  )}
+                >
+                  {opt.label}
+                  {active && (
+                    <motion.span
+                      layoutId="mode-tab-indicator"
+                      transition={{ duration: 0.18, ease: EASE_OUT }}
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-ink"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <span className="text-xs text-ink-muted font-mono tabular-nums">
+          <span className="text-[12px] text-ink-muted font-mono tabular-nums pb-2">
             {input.length.toLocaleString()} / 10,000
           </span>
         </div>
 
-        <div className="p-5 sm:p-6">
+        <div className="sheet overflow-hidden">
           <textarea
             value={input}
             onChange={(e) => {
               setInput(e.target.value);
               if (error) setError(null);
             }}
-            placeholder="Paste a WhatsApp chat, client email, or rough project notes here..."
+            onKeyDown={handleKeyDown}
+            placeholder="Paste a client conversation, email thread, or rough notes..."
             rows={7}
-            className="w-full bg-transparent text-[15px] sm:text-base text-ink placeholder:text-ink-muted/70 leading-relaxed resize-y focus:outline-none focus-visible:ring-0"
+            className="w-full px-5 sm:px-6 pt-5 sm:pt-6 pb-4 bg-transparent text-[15px] text-ink placeholder:text-ink-muted/70 leading-[1.65] resize-y focus:outline-none focus-visible:ring-0"
           />
 
-          {error && (
-            <div className="mt-4 flex items-start gap-2.5 p-3.5 rounded-md bg-red-50 border border-red-200 text-sm text-red-800">
-              <AlertCircle size={16} className="text-red-700 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border-subtle bg-surface-muted/40">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                const sample = SAMPLES[0];
-                setInput(sample.input);
-                setMode(sample.mode);
-                setError(null);
-              }}
-              className="btn-secondary"
-            >
-              Load sample chat
-            </button>
-            {input.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-t border-border-subtle">
+            <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
-                  setInput('');
+                  const s = SAMPLES[0];
+                  setInput(s.input);
+                  setMode(s.mode);
                   setError(null);
                 }}
-                className="text-sm text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                className="btn-ghost"
               >
-                Clear
+                Insert sample
               </button>
-            )}
-          </div>
+              {input.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInput('');
+                    setError(null);
+                  }}
+                  className="btn-ghost text-ink-muted"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
 
-          <button
-            type="button"
-            onClick={() => runTransform(input, mode)}
-            disabled={!input.trim() || isProcessing}
-            className="btn-primary py-2.5 px-6"
-          >
-            Generate brief
-            <ArrowRight size={16} />
-          </button>
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline text-[11px] font-mono text-ink-muted/80">
+                ⌘↵
+              </span>
+              <button
+                type="button"
+                onClick={() => runTransform(input, mode)}
+                disabled={!input.trim() || isProcessing}
+                className="btn-primary"
+              >
+                Generate
+                <ArrowRight size={14} strokeWidth={2} />
+              </button>
+            </div>
+          </div>
         </div>
+
+        {error && (
+          <div className="flex items-center gap-2 pt-1 text-[13px] text-[#9E2A2B]">
+            <AlertCircle size={14} className="shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
       </section>
 
-      {/* Try a sample immediately */}
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-sm font-semibold text-ink">Try an example</h2>
-          <span className="text-xs text-ink-muted">Click any conversation to generate immediately</span>
+      {/* Ruled Examples List */}
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between pb-2">
+          <h2 className="text-[13px] font-medium text-ink-muted">Examples</h2>
+          <span className="text-[12px] text-ink-muted/80">Select to run immediately</span>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="border-y border-border-subtle divide-y divide-border-subtle">
           {SAMPLES.map((sample) => (
             <button
               key={sample.title}
@@ -451,72 +481,55 @@ const HomePage = ({ user, customKey }: { user: User | null; customKey: string | 
                 setMode(sample.mode);
                 runTransform(sample.input, sample.mode);
               }}
-              className="panel p-5 text-left hover:border-border-strong hover:bg-surface-muted/40 transition-all group cursor-pointer flex flex-col justify-between gap-4"
+              className="w-full py-4 px-2 -mx-2 rounded-md flex items-center justify-between gap-6 text-left hover:bg-surface-hover transition-colors group cursor-pointer"
             >
-              <div className="space-y-1.5">
-                <h3 className="text-sm font-semibold text-ink group-hover:text-accent transition-colors">
+              <div className="min-w-0 flex flex-col sm:flex-row sm:items-baseline sm:gap-3">
+                <span className="text-[14px] font-medium text-ink whitespace-nowrap">
                   {sample.title}
-                </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  {sample.summary}
-                </p>
+                </span>
+                <span className="text-[13px] text-ink-muted truncate">
+                  {sample.meta}
+                </span>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-                Run example
-                <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-              </span>
+              <ArrowUpRight
+                size={15}
+                className="text-ink-muted/50 group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0"
+              />
             </button>
           ))}
         </div>
       </section>
 
-      {/* Before / After Example */}
-      <section className="space-y-4 pt-6 border-t border-border-subtle">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold text-ink">From raw chat to structured brief</h2>
-          <p className="text-sm text-ink-secondary">
-            Every assumption, exclusion, and unclear requirement is surfaced before work begins.
-          </p>
-        </div>
+      {/* Open Editorial Comparison */}
+      <section className="space-y-5">
+        <h2 className="text-[13px] font-medium text-ink-muted">What changes</h2>
 
-        <div className="grid md:grid-cols-2 border border-border-subtle rounded-lg overflow-hidden bg-surface">
-          <div className="p-6 sm:p-8 bg-surface-muted/70 border-b md:border-b-0 md:border-r border-border-subtle space-y-4">
-            <div className="text-xs font-medium text-ink-muted">Input · WhatsApp conversation</div>
-            <blockquote className="text-sm text-ink-secondary leading-relaxed italic">
-              "Bhai website chahiye dark mode wali, logo bhi thora modern ho. 25k budget hai, kaam jaldi chahiye. Domain mera apna hai. Revisions kitni hongi?"
-            </blockquote>
+        <div className="grid md:grid-cols-2 md:divide-x divide-border-subtle border-t border-border-subtle pt-7 gap-8 md:gap-0">
+          <div className="md:pr-10 space-y-3">
+            <div className="text-[12px] text-ink-muted">Before · Informal message</div>
+            <p className="text-[14px] text-ink-secondary leading-[1.7] italic">
+              “Bhai website chahiye dark mode wali, logo bhi thora modern ho. 25k budget hai, kaam jaldi chahiye. Domain mera apna hai. Revisions kitni hongi?”
+            </p>
           </div>
 
-          <div className="p-6 sm:p-8 space-y-4">
-            <div className="text-xs font-medium text-accent">Output · Structured agreement</div>
-            <dl className="space-y-3 text-sm">
+          <div className="md:pl-10 space-y-3">
+            <div className="text-[12px] text-ink-muted">After · Structured brief</div>
+            <dl className="space-y-2.5 text-[14px] leading-[1.55]">
               <div className="flex gap-3">
-                <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
-                <div>
-                  <dt className="font-medium text-ink inline">Scope: </dt>
-                  <dd className="text-ink-secondary inline">Responsive website + custom vector logo</dd>
-                </div>
+                <dt className="text-ink-muted w-24 shrink-0">Scope</dt>
+                <dd className="text-ink">Responsive site and custom vector logo</dd>
               </div>
               <div className="flex gap-3">
-                <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
-                <div>
-                  <dt className="font-medium text-ink inline">Payment & Timeline: </dt>
-                  <dd className="text-ink-secondary inline">50% upfront · 7 working days · PKR 25,000</dd>
-                </div>
+                <dt className="text-ink-muted w-24 shrink-0">Terms</dt>
+                <dd className="text-ink tabular-nums">50% upfront · PKR 25,000 · 7 days</dd>
               </div>
               <div className="flex gap-3">
-                <AlertTriangle size={16} className="text-amber-700 shrink-0 mt-0.5" />
-                <div>
-                  <dt className="font-medium text-ink inline">Assumption: </dt>
-                  <dd className="text-ink-secondary inline">Client provides domain credentials and copy</dd>
-                </div>
+                <dt className="text-[#8F5808] w-24 shrink-0">Assumption</dt>
+                <dd className="text-ink-secondary">Client supplies domain and copy</dd>
               </div>
               <div className="flex gap-3">
-                <AlertCircle size={16} className="text-red-700 shrink-0 mt-0.5" />
-                <div>
-                  <dt className="font-medium text-ink inline">Unclear point: </dt>
-                  <dd className="text-ink-secondary inline">Revision cap and hosting owner not confirmed</dd>
-                </div>
+                <dt className="text-[#9E2A2B] w-24 shrink-0">Unclear</dt>
+                <dd className="text-ink-secondary">Revision limit and hosting owner</dd>
               </div>
             </dl>
           </div>
@@ -587,14 +600,10 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
 
   if (!result) {
     return (
-      <div className="panel p-12 text-center space-y-4 max-w-md mx-auto">
-        <FileText className="mx-auto text-ink-muted" size={28} strokeWidth={1.5} />
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-ink">No document to display</h2>
-          <p className="text-sm text-ink-secondary">Generate a project brief from your notes to view and export it here.</p>
-        </div>
+      <div className="max-w-sm mx-auto py-24 text-center space-y-4">
+        <p className="text-[14px] text-ink-secondary">No document to display yet.</p>
         <button onClick={() => navigate('/')} className="btn-primary">
-          Go to Workspace
+          Back to workspace
         </button>
       </div>
     );
@@ -603,116 +612,90 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
   const exportAsPDF = () => {
     const doc = new jsPDF();
     const pageWidth = 210;
-    const margin = 20;
+    const margin = 22;
     const contentWidth = pageWidth - margin * 2;
 
     const checkPageBreak = (neededHeight: number, currentY: number) => {
-      if (currentY + neededHeight > 275) {
+      if (currentY + neededHeight > 274) {
         doc.addPage();
         return 24;
       }
       return currentY;
     };
 
-    // Executive navy header bar
-    doc.setFillColor(15, 23, 42);
-    doc.rect(0, 0, pageWidth, 38, 'F');
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(17);
-    doc.setTextColor(255, 255, 255);
-    doc.text(mode === TransformationMode.FREELANCER ? "PROJECT SPECIFICATION BRIEF" : "ACADEMIC RECOVERY PLAN", margin, 18);
-
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(203, 213, 225);
-    doc.text(`Ref: ${referenceCode}   ·   Date: ${formattedDate}   ·   Generated by Mukhtalif`, margin, 26);
-
+    doc.setFontSize(8.5);
+    doc.setTextColor(120, 120, 114);
+    doc.text(
+      `${mode === TransformationMode.FREELANCER ? 'PROJECT BRIEF' : 'STUDY PLAN'}   ·   ${formattedDate.toUpperCase()}   ·   ${referenceCode}`,
+      margin,
+      20
+    );
     if (result.confidence_score) {
-      doc.setTextColor(255, 255, 255);
-      doc.text(`Confidence: ${result.confidence_score}`, pageWidth - margin, 18, { align: 'right' });
+      doc.text(`CONFIDENCE: ${result.confidence_score}`, pageWidth - margin, 20, { align: 'right' });
     }
 
-    let y = 52;
-    doc.setTextColor(15, 23, 42);
+    let y = 32;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(15);
+    doc.setFontSize(17);
+    doc.setTextColor(20, 20, 19);
     const titleLines = doc.splitTextToSize(result.title || "Untitled Document", contentWidth);
     doc.text(titleLines, margin, y);
-    y += titleLines.length * 7 + 6;
+    y += titleLines.length * 7.5 + 5;
 
-    doc.setDrawColor(226, 232, 240);
+    doc.setDrawColor(230, 230, 226);
     doc.line(margin, y, pageWidth - margin, y);
-    y += 10;
+    y += 12;
 
-    const writeSection = (heading: string, lines: string[], color: [number, number, number] = [30, 58, 138]) => {
+    const writeSection = (index: string, heading: string, lines: string[], headingColor: [number, number, number] = [20, 20, 19]) => {
       y = checkPageBreak(18, y);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.setTextColor(color[0], color[1], color[2]);
-      doc.text(heading.toUpperCase(), margin, y);
-      y += 6;
+      doc.setFontSize(9.5);
+      doc.setTextColor(headingColor[0], headingColor[1], headingColor[2]);
+      doc.text(`${index}  ${heading}`, margin, y);
+      y += 6.5;
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.setTextColor(51, 65, 85);
+      doc.setTextColor(70, 70, 66);
 
       lines.forEach((rawLine) => {
-        const wrapped = doc.splitTextToSize(rawLine, contentWidth - 4);
+        const wrapped = doc.splitTextToSize(rawLine, contentWidth);
         y = checkPageBreak(wrapped.length * 5.2 + 3, y);
         doc.text(wrapped, margin, y);
-        y += wrapped.length * 5.2 + 2.5;
+        y += wrapped.length * 5.2 + 2.2;
       });
-      y += 6;
+      y += 7;
     };
 
     if (mode === TransformationMode.FREELANCER) {
-      if (result.summary) {
-        writeSection("1. Executive Summary", [result.summary]);
-      }
-      if (result.scope?.length) {
-        writeSection("2. Scope of Work", result.scope.map((s: string) => `•  ${s}`));
-      }
-      if (result.exclusions?.length) {
-        writeSection("3. Explicit Exclusions", result.exclusions.map((s: string) => `•  ${s}`), [71, 85, 105]);
-      }
-      if (result.ambiguities?.length) {
-        writeSection("4. Unclear Points to Confirm", result.ambiguities.map((s: string) => `•  ${s}`), [185, 28, 28]);
-      }
-      writeSection("5. Commercial Terms", [
-        `Payment Terms: ${result.payment_terms || "To be confirmed"}`,
+      if (result.summary) writeSection("01", "Executive Summary", [result.summary]);
+      if (result.scope?.length) writeSection("02", "Scope of Work", result.scope.map((s: string) => `–  ${s}`));
+      if (result.exclusions?.length) writeSection("03", "Exclusions", result.exclusions.map((s: string) => `–  ${s}`));
+      if (result.ambiguities?.length) writeSection("04", "Unclear Points to Confirm", result.ambiguities.map((s: string) => `–  ${s}`), [158, 42, 43]);
+      writeSection("05", "Commercial Terms", [
+        `Payment: ${result.payment_terms || "To be confirmed"}`,
         `Revisions: ${result.revisions || "To be confirmed"}`,
         ...(result.deadlines ? [`Timeline: ${result.deadlines}`] : [])
       ]);
-      if (result.assumptions?.length) {
-        writeSection("6. Assumptions", result.assumptions.map((s: string) => `•  ${s}`), [180, 83, 9]);
-      }
-      if (result.risks?.length) {
-        writeSection("7. Risk Considerations", result.risks.map((s: string) => `•  ${s}`), [71, 85, 105]);
-      }
+      if (result.assumptions?.length) writeSection("06", "Assumptions", result.assumptions.map((s: string) => `–  ${s}`), [143, 88, 8]);
+      if (result.risks?.length) writeSection("07", "Risk Considerations", result.risks.map((s: string) => `–  ${s}`));
     } else {
-      if (result.diagnosis) {
-        writeSection("1. Diagnosis", [result.diagnosis]);
-      }
-      if (result.required_topics?.length) {
-        writeSection("2. Core Topics", [result.required_topics.join(", ")]);
-      }
-      if (result.steps_to_complete?.length) {
-        writeSection("3. Action Plan", result.steps_to_complete.map((s: string, i: number) => `${i + 1}.  ${s}`));
-      }
-      if (result.difficulty_risks?.length) {
-        writeSection("4. Key Challenges", result.difficulty_risks.map((s: string) => `•  ${s}`), [185, 28, 28]);
-      }
+      if (result.diagnosis) writeSection("01", "Diagnosis", [result.diagnosis]);
+      if (result.required_topics?.length) writeSection("02", "Core Topics", [result.required_topics.join(" · ")]);
+      if (result.steps_to_complete?.length) writeSection("03", "Action Plan", result.steps_to_complete.map((s: string, i: number) => `${i + 1}.  ${s}`));
+      if (result.difficulty_risks?.length) writeSection("04", "Key Challenges", result.difficulty_risks.map((s: string) => `–  ${s}`), [158, 42, 43]);
     }
 
-    y = checkPageBreak(36, Math.max(y + 8, 240));
-    doc.setDrawColor(203, 213, 225);
-    doc.line(margin, y, margin + 70, y);
-    doc.line(pageWidth - margin - 60, y, pageWidth - margin, y);
+    y = checkPageBreak(34, Math.max(y + 10, 242));
+    doc.setDrawColor(210, 210, 205);
+    doc.line(margin, y, margin + 68, y);
+    doc.line(pageWidth - margin - 52, y, pageWidth - margin, y);
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.setTextColor(100, 116, 139);
-    doc.text(mode === TransformationMode.FREELANCER ? "Client Approval / Signature" : "Student Acknowledgement", margin, y + 5);
-    doc.text("Date", pageWidth - margin - 60, y + 5);
+    doc.setTextColor(124, 124, 118);
+    doc.text(mode === TransformationMode.FREELANCER ? "Client signature" : "Acknowledgement", margin, y + 5);
+    doc.text("Date", pageWidth - margin - 52, y + 5);
 
     doc.save(`Mukhtalif_${mode === TransformationMode.FREELANCER ? 'Brief' : 'StudyPlan'}_${Date.now()}.pdf`);
   };
@@ -730,7 +713,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
       link.click();
     } catch (err) {
       console.error('Export error', err);
-      setNotice("Could not export image. Please try PDF instead.");
+      setNotice("Image export failed. Please download the PDF instead.");
     }
   };
 
@@ -739,71 +722,64 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
     try {
       await navigator.clipboard.writeText(result.client_message);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setTimeout(() => setCopied(false), 2200);
     } catch {
-      setNotice("Unable to copy automatically. Please select and copy the message text.");
+      setNotice("Could not copy automatically.");
     }
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
-        >
-          <ChevronLeft size={16} />
-          New brief
+    <div className="max-w-[700px] mx-auto space-y-10">
+      {/* Minimal Action Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button onClick={() => navigate('/')} className="btn-ghost -ml-2">
+          <ChevronLeft size={15} />
+          Workspace
         </button>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as 'english' | 'roman_urdu')}
             disabled={isTranslating}
             aria-label="Document language"
-            className="bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-ink cursor-pointer disabled:opacity-50"
+            className="input-field w-auto py-1.5 text-[13px] cursor-pointer"
           >
             <option value="english">English</option>
             <option value="roman_urdu">Roman Urdu</option>
           </select>
 
-          <button onClick={exportAsImage} className="btn-secondary">
-            <ImageIcon size={15} />
+          <button onClick={exportAsImage} className="btn-secondary py-1.5">
             PNG
           </button>
 
-          <button onClick={exportAsPDF} className="btn-primary">
-            <Download size={15} />
-            Download PDF
+          <button onClick={exportAsPDF} className="btn-primary py-1.5">
+            <Download size={13} />
+            PDF
           </button>
         </div>
       </div>
 
       {notice && (
-        <div className="flex items-center justify-between gap-3 p-3.5 rounded-md bg-amber-50 border border-amber-200 text-sm text-amber-900">
+        <div className="flex items-center justify-between gap-3 text-[13px] text-[#8F5808] pb-3 border-b border-border-subtle">
           <span>{notice}</span>
-          <button onClick={() => setNotice(null)} className="text-amber-700 hover:text-amber-900 cursor-pointer" aria-label="Dismiss notice">
-            <X size={16} />
+          <button onClick={() => setNotice(null)} className="hover:text-ink cursor-pointer" aria-label="Dismiss">
+            <X size={14} />
           </button>
         </div>
       )}
 
       {isTranslating ? (
-        <div className="panel p-16 flex flex-col items-center justify-center gap-3 text-center">
-          <Loader2 className="w-5 h-5 text-accent animate-spin" />
-          <p className="text-sm font-medium text-ink">Translating document...</p>
+        <div className="py-24 text-center space-y-2">
+          <p className="text-[14px] font-medium text-ink">Translating document</p>
+          <p className="text-[13px] text-ink-muted">Please wait a moment.</p>
         </div>
       ) : (
         <>
-          {/* Paper Legal Document Sheet */}
-          <article ref={contentRef} className="panel bg-surface p-7 sm:p-12 shadow-sm space-y-10">
-            <header className="space-y-4 pb-8 border-b border-border-subtle">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted font-medium">
-                <span className="text-accent">
-                  {mode === TransformationMode.FREELANCER ? 'Project Specification Brief' : 'Academic Recovery Plan'}
-                </span>
+          <article ref={contentRef} className="sheet bg-surface px-7 sm:px-12 py-10 sm:py-14 space-y-11">
+            <header className="space-y-3 pb-8 border-b border-border-subtle">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-muted">
+                <span>{mode === TransformationMode.FREELANCER ? 'Project brief' : 'Study plan'}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">{formattedDate}</span>
                 <span aria-hidden="true">·</span>
@@ -811,12 +787,12 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                 {result.confidence_score && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">Confidence: {result.confidence_score}</span>
+                    <span className="tabular-nums text-ink-secondary">Confidence {result.confidence_score}</span>
                   </>
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+              <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.025em] leading-[1.2] text-ink">
                 {result.title || "Project Specification"}
               </h1>
             </header>
@@ -824,31 +800,37 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
             {mode === TransformationMode.FREELANCER ? (
               <div className="space-y-10">
                 <section className="space-y-2.5">
-                  <h2 className="text-sm font-semibold text-ink">1. Executive Summary</h2>
-                  <p className="text-[15px] text-ink-secondary leading-relaxed">
+                  <h2 className="text-[12px] font-medium text-ink-muted">
+                    <span className="font-mono mr-2 tabular-nums">01</span>Executive summary
+                  </h2>
+                  <p className="text-[15px] text-ink-secondary leading-[1.7]">
                     {result.summary}
                   </p>
                 </section>
 
-                <div className="grid md:grid-cols-2 gap-8 pt-8 border-t border-border-subtle">
-                  <section className="space-y-3.5">
-                    <h2 className="text-sm font-semibold text-ink">2. Scope of Work</h2>
-                    <ul className="space-y-2.5">
+                <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8 pt-8 border-t border-border-subtle">
+                  <section className="space-y-3">
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">02</span>Scope of work
+                    </h2>
+                    <ul className="space-y-2">
                       {result.scope?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-sm text-ink-secondary leading-relaxed">
-                          <CheckCircle2 size={16} className="text-emerald-700 shrink-0 mt-0.5" />
+                        <li key={i} className="flex gap-2.5 text-[14px] text-ink leading-[1.55]">
+                          <span className="text-[#1F6A4A] shrink-0">–</span>
                           <span>{item}</span>
                         </li>
                       ))}
                     </ul>
                   </section>
 
-                  <section className="space-y-3.5">
-                    <h2 className="text-sm font-semibold text-ink">3. Explicit Exclusions</h2>
-                    <ul className="space-y-2.5">
+                  <section className="space-y-3">
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">03</span>Exclusions
+                    </h2>
+                    <ul className="space-y-2">
                       {result.exclusions?.map((item: string, i: number) => (
-                        <li key={i} className="flex gap-2.5 text-sm text-ink-secondary leading-relaxed">
-                          <X size={15} className="text-ink-muted shrink-0 mt-1" />
+                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
+                          <span className="text-ink-muted shrink-0">–</span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -857,17 +839,14 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                 </div>
 
                 {result.ambiguities && result.ambiguities.length > 0 && (
-                  <section className="p-5 sm:p-6 rounded-md bg-red-50/70 border border-red-200 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <AlertCircle size={16} className="text-red-700 shrink-0" />
-                      <h2 className="text-sm font-semibold text-red-900">
-                        4. Unclear Points to Confirm Before Starting
-                      </h2>
-                    </div>
-                    <ul className="space-y-2">
+                  <section className="pt-8 border-t border-border-subtle space-y-3">
+                    <h2 className="text-[12px] font-medium text-[#9E2A2B]">
+                      <span className="font-mono mr-2 tabular-nums">04</span>Unclear points to confirm
+                    </h2>
+                    <ul className="space-y-2 rounded-lg bg-[#FDF6F6] p-5">
                       {result.ambiguities.map((item: string, i: number) => (
-                        <li key={i} className="text-sm text-red-900/85 flex gap-2.5 leading-relaxed">
-                          <span className="text-red-700 font-mono text-xs mt-0.5 tabular-nums">{i + 1}.</span>
+                        <li key={i} className="flex gap-3 text-[14px] text-[#5C1D1E] leading-[1.55]">
+                          <span className="font-mono text-[12px] text-[#9E2A2B]/80 mt-0.5 tabular-nums shrink-0">{i + 1}.</span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -875,36 +854,38 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                   </section>
                 )}
 
-                <section className="grid grid-cols-2 md:grid-cols-4 gap-6 py-7 border-y border-border-subtle">
+                <section className="grid grid-cols-2 sm:grid-cols-4 gap-6 py-7 border-y border-border-subtle">
                   <div className="space-y-1">
-                    <div className="text-xs text-ink-muted">Payment Terms</div>
-                    <div className="text-sm font-semibold text-ink tabular-nums">{result.payment_terms || "To be confirmed"}</div>
+                    <div className="text-[12px] text-ink-muted">Payment</div>
+                    <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.payment_terms || "TBD"}</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-xs text-ink-muted">Revisions</div>
-                    <div className="text-sm font-semibold text-ink">{result.revisions || "2 rounds default"}</div>
+                    <div className="text-[12px] text-ink-muted">Revisions</div>
+                    <div className="text-[13.5px] font-medium text-ink leading-snug">{result.revisions || "2 rounds"}</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-xs text-ink-muted">Timeline</div>
-                    <div className="text-sm font-semibold text-ink tabular-nums">{result.deadlines || "To be confirmed"}</div>
+                    <div className="text-[12px] text-ink-muted">Timeline</div>
+                    <div className="text-[13.5px] font-medium text-ink leading-snug tabular-nums">{result.deadlines || "TBD"}</div>
                   </div>
                   <div className="space-y-1">
-                    <div className="text-xs text-ink-muted">Risk Assessment</div>
+                    <div className="text-[12px] text-ink-muted">Risk level</div>
                     <div className={cn(
-                      "text-sm font-semibold",
-                      result.risks?.length > 2 ? "text-red-700" : "text-amber-700"
+                      "text-[13.5px] font-medium leading-snug",
+                      result.risks?.length > 2 ? "text-[#9E2A2B]" : "text-[#8F5808]"
                     )}>
-                      {result.risks?.length > 2 ? "High — review first" : "Moderate"}
+                      {result.risks?.length > 2 ? "High" : "Moderate"}
                     </div>
                   </div>
                 </section>
 
-                <div className="grid md:grid-cols-2 gap-8">
+                <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8">
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-ink">5. Contractual Assumptions</h2>
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">05</span>Assumptions
+                    </h2>
                     <ul className="space-y-2">
                       {result.assumptions?.map((item: string, i: number) => (
-                        <li key={i} className="text-sm text-ink-secondary flex gap-2.5 leading-relaxed">
+                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
                           <span className="text-ink-muted shrink-0">·</span>
                           <span>{item}</span>
                         </li>
@@ -913,11 +894,13 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                   </section>
 
                   <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-ink">6. Risk Considerations</h2>
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">06</span>Risk considerations
+                    </h2>
                     <ul className="space-y-2">
                       {result.risks?.map((item: string, i: number) => (
-                        <li key={i} className="text-sm text-ink-secondary flex gap-2.5 leading-relaxed">
-                          <AlertTriangle size={15} className="text-amber-700 shrink-0 mt-0.5" />
+                        <li key={i} className="flex gap-2.5 text-[14px] text-ink-secondary leading-[1.55]">
+                          <span className="text-[#8F5808] shrink-0">·</span>
                           <span>{item}</span>
                         </li>
                       ))}
@@ -925,43 +908,48 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                   </section>
                 </div>
 
-                {/* Signature Area */}
-                <footer className="pt-12 border-t border-border-subtle space-y-10">
+                <footer className="pt-12 border-t border-border-subtle space-y-8">
                   <div className="grid sm:grid-cols-2 gap-12">
                     <div className="space-y-2">
-                      <div className="h-10 border-b border-border-strong" />
-                      <div className="text-xs text-ink-muted">Client approval / signature</div>
+                      <div className="h-9 border-b border-border-strong" />
+                      <div className="text-[12px] text-ink-muted">Client signature</div>
                     </div>
                     <div className="space-y-2">
-                      <div className="h-10 border-b border-border-strong" />
-                      <div className="text-xs text-ink-muted">Date</div>
+                      <div className="h-9 border-b border-border-strong" />
+                      <div className="text-[12px] text-ink-muted">Date</div>
                     </div>
                   </div>
-                  <p className="text-xs text-ink-muted">
-                    Every assumption and ambiguity surfaced above is derived strictly from the submitted conversation context.
+                  <p className="text-[12px] text-ink-muted/80">
+                    Derived from the submitted conversation context with explicit assumptions and open questions.
                   </p>
                 </footer>
               </div>
             ) : (
-              <div className="space-y-8">
-                <section className="space-y-2">
-                  <h2 className="text-sm font-semibold text-ink">1. Diagnosis</h2>
-                  <p className="text-[15px] text-ink-secondary leading-relaxed">{result.diagnosis}</p>
+              <div className="space-y-9">
+                <section className="space-y-2.5">
+                  <h2 className="text-[12px] font-medium text-ink-muted">
+                    <span className="font-mono mr-2 tabular-nums">01</span>Diagnosis
+                  </h2>
+                  <p className="text-[15px] text-ink-secondary leading-[1.7]">{result.diagnosis}</p>
                 </section>
 
-                <div className="grid md:grid-cols-2 gap-8 pt-6 border-t border-border-subtle">
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-ink">2. Core Topics</h2>
-                    <p className="text-sm text-ink-secondary leading-relaxed">
+                <div className="grid sm:grid-cols-2 gap-x-10 gap-y-8 pt-7 border-t border-border-subtle">
+                  <section className="space-y-2.5">
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">02</span>Core topics
+                    </h2>
+                    <p className="text-[14px] text-ink-secondary leading-[1.6]">
                       {(result.required_topics || []).join(' · ')}
                     </p>
                   </section>
-                  <section className="space-y-3">
-                    <h2 className="text-sm font-semibold text-ink">3. Key Challenges</h2>
+                  <section className="space-y-2.5">
+                    <h2 className="text-[12px] font-medium text-ink-muted">
+                      <span className="font-mono mr-2 tabular-nums">03</span>Key challenges
+                    </h2>
                     <ul className="space-y-2">
                       {result.difficulty_risks?.map((risk: string, i: number) => (
-                        <li key={i} className="text-sm text-ink-secondary flex gap-2 leading-relaxed">
-                          <AlertTriangle size={15} className="text-amber-700 shrink-0 mt-0.5" />
+                        <li key={i} className="text-[14px] text-ink-secondary flex gap-2 leading-[1.55]">
+                          <span className="text-[#8F5808] shrink-0">·</span>
                           <span>{risk}</span>
                         </li>
                       ))}
@@ -969,12 +957,14 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
                   </section>
                 </div>
 
-                <section className="space-y-3 pt-6 border-t border-border-subtle">
-                  <h2 className="text-sm font-semibold text-ink">4. Action Plan</h2>
-                  <ol className="space-y-3">
+                <section className="space-y-3 pt-7 border-t border-border-subtle">
+                  <h2 className="text-[12px] font-medium text-ink-muted">
+                    <span className="font-mono mr-2 tabular-nums">04</span>Action plan
+                  </h2>
+                  <ol className="divide-y divide-border-subtle">
                     {result.steps_to_complete?.map((step: string, i: number) => (
-                      <li key={i} className="flex gap-3.5 text-sm text-ink-secondary leading-relaxed pb-3 border-b border-border-subtle last:border-b-0">
-                        <span className="font-mono text-xs text-accent font-medium mt-0.5 tabular-nums shrink-0">
+                      <li key={i} className="py-3 flex gap-4 text-[14px] text-ink-secondary leading-[1.6]">
+                        <span className="font-mono text-[12px] text-ink-muted mt-0.5 tabular-nums shrink-0">
                           {String(i + 1).padStart(2, '0')}
                         </span>
                         <span>{step}</span>
@@ -986,32 +976,22 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
             )}
           </article>
 
-          {/* Ready-to-Send Client Follow-Up */}
+          {/* Subtle Client Message Block */}
           {mode === TransformationMode.FREELANCER && result.client_message && (
-            <section className="panel p-6 sm:p-8 space-y-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-base font-semibold text-ink">Send to client</h2>
-                  <p className="text-sm text-ink-secondary">
-                    Copy this follow-up message and attach the downloaded PDF to confirm scope before starting work.
-                  </p>
-                </div>
-                <MessageSquare size={18} className="text-ink-muted shrink-0 mt-0.5" />
+            <section className="space-y-4 pt-2">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-[13px] font-medium text-ink">Client follow-up message</h2>
+                <button
+                  onClick={handleCopyMessage}
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                >
+                  {copied ? <Check size={14} className="text-[#1F6A4A]" /> : <Copy size={14} />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
               </div>
 
-              <div className="p-4 sm:p-5 rounded-md bg-surface-muted border border-border-subtle text-sm text-ink leading-relaxed">
+              <div className="rounded-lg bg-surface-muted/80 px-6 py-5 text-[14px] text-ink-secondary leading-[1.65]">
                 {result.client_message}
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <button onClick={handleCopyMessage} className="btn-primary">
-                  {copied ? <Check size={15} /> : <Copy size={15} />}
-                  {copied ? 'Copied to clipboard' : 'Copy message'}
-                </button>
-                <button onClick={exportAsPDF} className="btn-secondary">
-                  <Download size={15} />
-                  Download PDF brief
-                </button>
               </div>
             </section>
           )}
@@ -1021,7 +1001,7 @@ const OutputPage = ({ customKey }: { customKey: string | null }) => {
   );
 };
 
-// --- Insights Panel ---
+// --- Insights Strip ---
 
 function AIInsightsModule({ history, customKey }: { history: any[]; customKey?: string | null }) {
   const [insights, setInsights] = useState<string | null>(null);
@@ -1054,38 +1034,37 @@ function AIInsightsModule({ history, customKey }: { history: any[]; customKey?: 
   if (history.length < 1) return null;
 
   return (
-    <section className="panel p-6 space-y-2">
+    <div className="rounded-lg bg-surface-muted/70 px-5 py-4 space-y-1.5">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="text-sm font-semibold text-ink">Activity summary</h3>
+        <span className="text-[12px] font-medium text-ink-muted">Summary</span>
         {hasGenerated && error !== 'QUOTA_EXCEEDED' && (
           <button
             onClick={fetchInsights}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent transition-colors disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 text-[12px] text-ink-muted hover:text-ink transition-colors disabled:opacity-40 cursor-pointer"
           >
-            <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            <RefreshCw size={11} className={loading ? "animate-spin" : ""} />
             Refresh
           </button>
         )}
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Analyzing recent briefs...</p>
+        <p className="text-[13px] text-ink-muted">Summarizing your activity...</p>
       ) : error ? (
-        <p className="text-sm text-red-700 flex items-center gap-2">
-          <AlertTriangle size={14} className="shrink-0" />
-          {error === 'QUOTA_EXCEEDED' ? 'Daily summary quota reached. Try again later.' : error}
+        <p className="text-[13px] text-[#9E2A2B]">
+          {error === 'QUOTA_EXCEEDED' ? 'Daily summary quota reached.' : error}
         </p>
       ) : (
-        <p className="text-sm text-ink-secondary leading-relaxed">
-          {insights || "Add more briefs to see usage patterns."}
+        <p className="text-[13.5px] text-ink-secondary leading-[1.6]">
+          {insights || "Create more briefs to reveal usage patterns."}
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
-// --- History Page ---
+// --- History Page (Minimal Ruled List) ---
 
 const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string | null }) => {
   const [history, setHistory] = useState<any[]>([]);
@@ -1095,6 +1074,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
   const [hasMore, setHasMore] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMode, setFilterMode] = useState<'all' | TransformationMode>('all');
+  const [showDates, setShowDates] = useState(false);
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
   const [sortBy, setSortBy] = useState<'date' | 'title' | 'length'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -1196,7 +1176,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
       handleFirestoreError(err, 'delete', `transformations/${id}`);
       setHistory(previousHistory);
       setSelectedIds(previousSelected);
-      alert("Could not delete record. Please try again.");
+      alert("Could not delete record.");
     }
   };
 
@@ -1236,25 +1216,21 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
 
         zip.file(`${safeTitle}.json`, JSON.stringify(h, null, 2));
 
-        let txt = `MUKHTALIF - PROJECT BRIEF\n`;
-        txt += `==========================\n\n`;
-        txt += `TITLE: ${title}\n`;
-        txt += `MODE: ${h.mode?.toUpperCase() || 'UNKNOWN'}\n`;
+        let txt = `MUKHTALIF - PROJECT BRIEF\n==========================\n\n`;
+        txt += `TITLE: ${title}\nMODE: ${h.mode?.toUpperCase() || 'UNKNOWN'}\n`;
         txt += `TIMESTAMP: ${h.timestamp?.toDate ? h.timestamp.toDate().toISOString() : 'N/A'}\n\n`;
-        txt += `--- ORIGINAL NOTES ---\n\n${h.input}\n\n`;
-        txt += `--- STRUCTURED BRIEF ---\n\n`;
+        txt += `--- ORIGINAL NOTES ---\n\n${h.input}\n\n--- STRUCTURED BRIEF ---\n\n`;
 
         if (h.mode === TransformationMode.FREELANCER) {
-          txt += `EXECUTIVE SUMMARY: ${h.structuredOutput.summary}\n\n`;
+          txt += `SUMMARY: ${h.structuredOutput.summary}\n\n`;
           txt += `SCOPE:\n${(h.structuredOutput.scope || []).map((s: string) => ` - ${s}`).join('\n')}\n\n`;
           if (h.structuredOutput.exclusions) {
             txt += `EXCLUSIONS:\n${(h.structuredOutput.exclusions || []).map((ex: string) => ` - ${ex}`).join('\n')}\n\n`;
           }
-          txt += `PAYMENT TERMS: ${h.structuredOutput.payment_terms}\n`;
-          txt += `REVISIONS: ${h.structuredOutput.revisions}\n`;
+          txt += `PAYMENT: ${h.structuredOutput.payment_terms}\nREVISIONS: ${h.structuredOutput.revisions}\n`;
         } else {
           txt += `DIAGNOSIS: ${h.structuredOutput.diagnosis}\n\n`;
-          txt += `CORE TOPICS: ${(h.structuredOutput.required_topics || []).join(', ')}\n\n`;
+          txt += `TOPICS: ${(h.structuredOutput.required_topics || []).join(', ')}\n\n`;
           txt += `ACTION PLAN:\n${(h.structuredOutput.steps_to_complete || []).map((s: string, i: number) => ` ${i + 1}. ${s}`).join('\n')}\n`;
         }
 
@@ -1270,7 +1246,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (err) {
       console.error("Bulk export failed", err);
-      alert("Export failed. Please check your connection.");
+      alert("Export failed.");
     } finally {
       setIsExporting(false);
     }
@@ -1281,7 +1257,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
       e.preventDefault();
       e.stopPropagation();
     }
-    const newTitle = window.prompt("Enter a new title for this brief:", oldTitle);
+    const newTitle = window.prompt("Rename brief:", oldTitle);
     if (newTitle === null || newTitle === oldTitle) return;
     const trimmed = newTitle.trim();
     if (!trimmed) return;
@@ -1296,7 +1272,7 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
     } catch (err: any) {
       handleFirestoreError(err, 'update-title', `transformations/${id}`);
       setHistory(previousHistory);
-      alert("Failed to update title.");
+      alert("Failed to rename.");
     }
   };
 
@@ -1346,146 +1322,149 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
     <div className="space-y-8">
       <header className="flex items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">History</h1>
-          <p className="text-sm text-ink-secondary">
-            Saved project briefs and study plans.
-          </p>
+          <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">History</h1>
+          <p className="text-[14px] text-ink-secondary">Saved briefs and study plans.</p>
         </div>
 
         {user && (
-          <button onClick={() => fetchHistory(false)} className="btn-secondary">
+          <button onClick={() => fetchHistory(false)} className="btn-ghost">
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            Refresh
+            Sync
           </button>
         )}
       </header>
 
       {user && <AIInsightsModule history={history} customKey={customKey} />}
 
-      {/* Filter Bar */}
       {user && (
-        <section className="panel p-5 space-y-4">
-          <div className="grid md:grid-cols-4 gap-3">
-            <div className="md:col-span-2 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" size={15} />
+        <div className="space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none" size={14} />
               <input
                 type="text"
-                placeholder="Search title or notes..."
+                placeholder="Search briefs..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="input-field pl-9"
               />
             </div>
 
-            <select
-              value={filterMode}
-              onChange={(e) => setFilterMode(e.target.value as any)}
-              aria-label="Filter by mode"
-              className="input-field cursor-pointer"
-            >
-              <option value="all">All types</option>
-              <option value={TransformationMode.FREELANCER}>Project briefs</option>
-              <option value={TransformationMode.STUDENT}>Study plans</option>
-            </select>
+            <div className="flex items-center gap-2">
+              <select
+                value={filterMode}
+                onChange={(e) => setFilterMode(e.target.value as any)}
+                aria-label="Filter by type"
+                className="input-field w-auto cursor-pointer"
+              >
+                <option value="all">All types</option>
+                <option value={TransformationMode.FREELANCER}>Briefs</option>
+                <option value={TransformationMode.STUDENT}>Study plans</option>
+              </select>
 
-            <div className="flex gap-2">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
                 aria-label="Sort by"
-                className="input-field flex-1 cursor-pointer"
+                className="input-field w-auto cursor-pointer"
               >
                 <option value="date">Date</option>
                 <option value="title">Title</option>
                 <option value="length">Length</option>
               </select>
+
               <button
                 onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
-                className="btn-secondary px-3"
+                className="btn-secondary px-2.5"
                 title={sortOrder === 'desc' ? 'Newest first' : 'Oldest first'}
               >
-                <ArrowUpDown size={15} />
+                <ArrowUpDown size={14} />
               </button>
-            </div>
-          </div>
 
-          <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
-              <span>Date range:</span>
-              <input
-                type="date"
-                value={dateRange.start}
-                onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
-                className="bg-surface border border-border-strong rounded px-2.5 py-1.5 text-xs text-ink"
-              />
-              <span>to</span>
-              <input
-                type="date"
-                value={dateRange.end}
-                onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
-                className="bg-surface border border-border-strong rounded px-2.5 py-1.5 text-xs text-ink"
-              />
-              {hasFilters && (
-                <button
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterMode('all');
-                    setDateRange({ start: '', end: '' });
-                  }}
-                  className="ml-2 text-xs font-medium text-accent hover:underline cursor-pointer"
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
-
-            {filteredHistory.length > 0 && (
               <button
-                onClick={toggleSelectAll}
-                className="text-xs font-medium text-accent hover:underline cursor-pointer"
+                onClick={() => setShowDates(prev => !prev)}
+                className={cn("btn-secondary px-2.5", showDates && "bg-surface-muted border-border-strong")}
+                title="Filter by date"
               >
-                {selectedIds.length === filteredHistory.length ? 'Deselect all' : 'Select all'}
+                <SlidersHorizontal size={14} />
               </button>
-            )}
+            </div>
           </div>
-        </section>
+
+          <AnimatePresence>
+            {showDates && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14 }}
+                className="flex flex-wrap items-center gap-2.5 text-[12px] text-ink-muted pt-1"
+              >
+                <span>From</span>
+                <input
+                  type="date"
+                  value={dateRange.start}
+                  onChange={(e) => setDateRange(prev => ({ ...prev, start: e.target.value }))}
+                  className="input-field w-auto py-1 text-[12px]"
+                />
+                <span>to</span>
+                <input
+                  type="date"
+                  value={dateRange.end}
+                  onChange={(e) => setDateRange(prev => ({ ...prev, end: e.target.value }))}
+                  className="input-field w-auto py-1 text-[12px]"
+                />
+                {hasFilters && (
+                  <button
+                    onClick={() => {
+                      setSearchTerm('');
+                      setFilterMode('all');
+                      setDateRange({ start: '', end: '' });
+                    }}
+                    className="ml-1 text-[12px] text-ink underline underline-offset-2 cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       )}
 
       {/* Bulk Action Bar */}
       <AnimatePresence>
         {selectedIds.length > 0 && (
           <motion.div
-            initial={{ y: 24, opacity: 0 }}
+            initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 24, opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-xl bg-ink text-white rounded-lg px-5 py-3.5 shadow-xl flex items-center justify-between gap-4"
+            exit={{ y: 16, opacity: 0 }}
+            transition={{ duration: 0.16, ease: EASE_OUT }}
+            className="fixed bottom-18 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md bg-ink text-white rounded-lg px-4 py-2.5 shadow-lg flex items-center justify-between gap-4"
           >
-            <span className="text-sm font-medium tabular-nums">
+            <span className="text-[13px] font-medium tabular-nums">
               {selectedIds.length} selected
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <button
                 onClick={(e) => { e.stopPropagation(); handleBulkExport(); }}
                 disabled={isExporting}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded text-xs font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-2.5 py-1.5 text-[12px] font-medium bg-white/15 hover:bg-white/25 rounded-md transition-colors disabled:opacity-50 cursor-pointer"
               >
-                <Download size={13} />
                 Export ZIP
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); handleBulkDelete(); }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 rounded text-xs font-medium transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 text-[12px] font-medium bg-red-600/90 hover:bg-red-600 rounded-md transition-colors cursor-pointer"
               >
-                <Trash2 size={13} />
                 Delete
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); setSelectedIds([]); }}
-                className="p-1.5 text-white/70 hover:text-white cursor-pointer"
+                className="p-1 text-white/70 hover:text-white cursor-pointer"
                 aria-label="Clear selection"
               >
-                <X size={16} />
+                <X size={14} />
               </button>
             </div>
           </motion.div>
@@ -1494,133 +1473,129 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
 
       {/* States */}
       {loading && history.length === 0 ? (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="border-y border-border-subtle divide-y divide-border-subtle">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="panel p-6 h-40 animate-pulse space-y-4">
-              <div className="h-3 w-32 bg-surface-muted rounded" />
-              <div className="h-5 w-3/4 bg-surface-muted rounded" />
-              <div className="h-10 w-full bg-surface-muted rounded" />
+            <div key={i} className="py-5 animate-pulse flex justify-between items-center gap-4">
+              <div className="space-y-2 flex-1">
+                <div className="h-4 w-1/2 bg-surface-muted rounded" />
+                <div className="h-3 w-3/4 bg-surface-muted rounded" />
+              </div>
+              <div className="h-3 w-20 bg-surface-muted rounded" />
             </div>
           ))}
         </div>
       ) : !user ? (
-        <div className="panel p-12 text-center space-y-4">
-          <History className="mx-auto text-ink-muted" size={28} strokeWidth={1.5} />
+        <div className="py-20 text-center space-y-4 border-t border-border-subtle">
           <div className="space-y-1 max-w-sm mx-auto">
-            <h3 className="text-base font-semibold text-ink">Sign in to view saved briefs</h3>
-            <p className="text-sm text-ink-secondary">
-              Guest briefs work right away. Sign in with Google to save, search, and export your history across devices.
+            <h3 className="text-[15px] font-medium text-ink">Sign in to view history</h3>
+            <p className="text-[13px] text-ink-secondary">
+              You can generate briefs as a guest anytime. Sign in with Google to save and organize past documents.
             </p>
           </div>
           <button onClick={() => navigate('/settings')} className="btn-primary">
-            Go to sign in
+            Sign in
           </button>
         </div>
       ) : filteredHistory.length === 0 ? (
-        <div className="panel p-12 text-center space-y-4">
-          <FileText className="mx-auto text-ink-muted" size={28} strokeWidth={1.5} />
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-ink">No matching briefs</h3>
-            <p className="text-sm text-ink-secondary">
-              {hasFilters ? 'Try clearing your search or date filters.' : 'Create your first project brief from the Workspace.'}
-            </p>
-          </div>
-          <button onClick={() => navigate('/')} className="btn-primary">
-            Create brief
+        <div className="py-20 text-center space-y-4 border-t border-border-subtle">
+          <p className="text-[14px] text-ink-secondary">
+            {hasFilters ? 'No briefs match these filters.' : 'No saved briefs yet.'}
+          </p>
+          <button onClick={() => hasFilters ? (setSearchTerm(''), setFilterMode('all'), setDateRange({ start: '', end: '' })) : navigate('/')} className="btn-secondary">
+            {hasFilters ? 'Clear filters' : 'Create first brief'}
           </button>
         </div>
       ) : (
         <>
-          <div className="grid md:grid-cols-2 gap-4">
-            {filteredHistory.map((record) => {
-              const selected = selectedIds.includes(record.id);
-              const dateLabel = record.timestamp?.toDate
-                ? record.timestamp.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                : 'Just now';
+          <div>
+            <div className="flex items-center justify-between pb-2.5 text-[12px] text-ink-muted">
+              <button onClick={toggleSelectAll} className="hover:text-ink transition-colors cursor-pointer">
+                {selectedIds.length === filteredHistory.length ? 'Deselect all' : 'Select all'}
+              </button>
+              <span className="tabular-nums">{filteredHistory.length} items</span>
+            </div>
 
-              return (
-                <article
-                  key={record.id}
-                  onClick={(e) => {
-                    if (selectedIds.length > 0) toggleSelect(record.id, e);
-                    else navigate('/output', { state: { result: record.structuredOutput, mode: record.mode, input: record.input } });
-                  }}
-                  className={cn(
-                    "panel p-5 sm:p-6 cursor-pointer transition-all group flex flex-col justify-between gap-4",
-                    selected ? "border-accent bg-accent-soft/40" : "hover:border-border-strong"
-                  )}
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={(e) => toggleSelect(record.id, e)}
-                          aria-label={selected ? 'Deselect brief' : 'Select brief'}
-                          className={cn(
-                            "w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
-                            selected ? "bg-accent border-accent text-white" : "border-border-strong bg-surface hover:border-accent"
-                          )}
-                        >
-                          {selected && <Check size={11} strokeWidth={3} />}
-                        </button>
-                        <div className="text-xs text-ink-muted truncate">
-                          <span className="capitalize">{record.mode === TransformationMode.FREELANCER ? 'Project Brief' : 'Study Plan'}</span>
-                          <span className="mx-1.5" aria-hidden="true">·</span>
-                          <span className="tabular-nums">{dateLabel}</span>
-                        </div>
+            <div className="border-y border-border-subtle divide-y divide-border-subtle">
+              {filteredHistory.map((record) => {
+                const selected = selectedIds.includes(record.id);
+                const dateLabel = record.timestamp?.toDate
+                  ? record.timestamp.toDate().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                  : 'Just now';
+
+                return (
+                  <article
+                    key={record.id}
+                    onClick={(e) => {
+                      if (selectedIds.length > 0) toggleSelect(record.id, e);
+                      else navigate('/output', { state: { result: record.structuredOutput, mode: record.mode, input: record.input } });
+                    }}
+                    className={cn(
+                      "py-4 px-3 -mx-3 rounded-lg cursor-pointer transition-colors group flex items-start sm:items-center justify-between gap-4",
+                      selected ? "bg-surface-muted" : "hover:bg-surface-hover"
+                    )}
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={(e) => toggleSelect(record.id, e)}
+                        aria-label={selected ? 'Deselect brief' : 'Select brief'}
+                        className={cn(
+                          "mt-1 w-4 h-4 rounded-[4px] border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+                          selected ? "bg-ink border-ink text-white" : "border-border-strong bg-surface hover:border-ink/60"
+                        )}
+                      >
+                        {selected && <Check size={10} strokeWidth={3} />}
+                      </button>
+
+                      <div className="min-w-0 space-y-0.5">
+                        <h3 className="text-[14px] font-medium text-ink truncate">
+                          {record.structuredOutput?.title || "Untitled brief"}
+                        </h3>
+                        <p className="text-[13px] text-ink-muted line-clamp-1">
+                          {record.input || 'No original notes stored.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="hidden sm:flex items-center gap-2 text-[12px] text-ink-muted whitespace-nowrap">
+                        <span>{record.mode === TransformationMode.FREELANCER ? 'Brief' : 'Study'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{dateLabel}</span>
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                         <button
                           type="button"
                           onClick={(e) => handleEditTitle(record.id, record.structuredOutput?.title || 'Untitled', e)}
-                          className="p-1.5 rounded text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-ink-muted hover:text-ink hover:bg-surface-muted transition-colors cursor-pointer"
                           title="Rename"
                         >
-                          <Pencil size={14} />
+                          <Pencil size={13} />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => handleDelete(record.id, e)}
-                          className="p-1.5 rounded text-ink-muted hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-md text-ink-muted hover:text-[#9E2A2B] hover:bg-red-50 transition-colors cursor-pointer"
                           title="Delete"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="text-base font-semibold text-ink group-hover:text-accent transition-colors leading-snug">
-                        {record.structuredOutput?.title || "Untitled brief"}
-                      </h3>
-                      <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed">
-                        {record.input || 'No original notes stored.'}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-border-subtle flex items-center justify-between text-xs text-ink-muted">
-                    <span className="tabular-nums">{(record.input?.length || 0).toLocaleString()} chars</span>
-                    <span className="inline-flex items-center gap-1 font-medium text-accent opacity-80 group-hover:opacity-100 transition-opacity">
-                      Open
-                      <ArrowRight size={12} />
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
           {hasMore && (
-            <div className="flex justify-center pt-4">
+            <div className="flex justify-center pt-2">
               <button
                 onClick={() => fetchHistory(true)}
                 disabled={loadingMore}
-                className="btn-secondary px-6"
+                className="btn-secondary"
               >
-                {loadingMore && <Loader2 size={14} className="animate-spin" />}
                 {loadingMore ? 'Loading...' : 'Load more'}
               </button>
             </div>
@@ -1631,14 +1606,13 @@ const HistoryPage = ({ user, customKey }: { user: User | null; customKey: string
   );
 };
 
-// --- Settings Page ---
+// --- Settings Page (Editorial Ruled Layout) ---
 
 const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; customKey: string | null; onKeyUpdate: (key: string | null) => void }) => {
   const [prefs, setPrefs] = useState({
     defaultMode: 'freelancer',
     detailVelocity: 'maximum',
-    persistence: true,
-    audioFeed: false
+    persistence: true
   });
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -1653,15 +1627,15 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
     } catch (e: any) {
       console.error(e);
       if (e.code === 'auth/unauthorized-domain') {
-        setAuthError(`This domain (${window.location.hostname}) is not authorized in Firebase Authentication. Add it under Authentication → Settings → Authorized domains.`);
+        setAuthError(`Domain (${window.location.hostname}) is not authorized in Firebase Authentication.`);
       } else if (e.code === 'auth/popup-blocked') {
-        setAuthError("Popup was blocked by your browser. Please allow popups for this site and try again.");
+        setAuthError("Popup was blocked. Please allow popups and try again.");
       } else if (e.code === 'auth/cancelled-popup-request' || e.code === 'auth/popup-closed-by-user') {
-        setAuthError("Sign-in window was closed before completing.");
+        setAuthError("Sign-in cancelled.");
       } else if (e.code === 'auth/admin-restricted-operation' || e.code === 'auth/operation-not-allowed') {
-        setAuthError("Sign-in is currently restricted in Firebase Authentication settings. Please enable Google Sign-In in the Firebase Console.");
+        setAuthError("Google Sign-In is restricted in Firebase settings. Enable it in the Firebase Console.");
       } else {
-        setAuthError(e.message || "Sign-in failed. Please try again.");
+        setAuthError(e.message || "Sign-in failed.");
       }
     } finally {
       setIsLoggingIn(false);
@@ -1669,25 +1643,26 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
   };
 
   return (
-    <div className="space-y-10 max-w-4xl">
+    <div className="space-y-10 max-w-2xl">
       <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Settings</h1>
-        <p className="text-sm text-ink-secondary">Manage your account, preferences, and API configuration.</p>
+        <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Settings</h1>
+        <p className="text-[14px] text-ink-secondary">Account, document defaults, and API key override.</p>
       </header>
 
-      <div className="grid lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-8">
-          {/* Account */}
-          <section className="panel p-6 space-y-5">
-            <div>
-              <h2 className="text-sm font-semibold text-ink">Account</h2>
-              <p className="text-xs text-ink-secondary mt-0.5">Sign in to save and sync your briefs across devices.</p>
-            </div>
-
+      <div className="divide-y divide-border-subtle border-y border-border-subtle">
+        {/* Account */}
+        <section className="py-7 grid sm:grid-cols-3 gap-4 sm:gap-8 items-start">
+          <div>
+            <h2 className="text-[14px] font-medium text-ink">Account</h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 leading-relaxed">
+              Sync briefs across devices.
+            </p>
+          </div>
+          <div className="sm:col-span-2 space-y-3">
             {user && !user.isAnonymous ? (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border-subtle">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-full overflow-hidden border border-border-strong bg-surface-muted flex items-center justify-center text-sm font-semibold text-ink shrink-0">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full overflow-hidden border border-border-subtle bg-surface-muted flex items-center justify-center text-[12px] font-medium text-ink shrink-0">
                     {user.photoURL ? (
                       <img src={user.photoURL} alt={user.displayName || 'User'} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     ) : (
@@ -1695,63 +1670,61 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
                     )}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-ink truncate">{user.displayName}</div>
-                    <div className="text-xs text-ink-secondary truncate">{user.email}</div>
+                    <div className="text-[13.5px] font-medium text-ink truncate">{user.displayName}</div>
+                    <div className="text-[12px] text-ink-muted truncate">{user.email}</div>
                   </div>
                 </div>
-                <button onClick={() => signOut(auth)} className="btn-danger">
-                  <LogOut size={14} />
+                <button onClick={() => signOut(auth)} className="btn-secondary text-[12px]">
+                  <LogOut size={13} />
                   Sign out
                 </button>
               </div>
             ) : (
-              <div className="pt-4 border-t border-border-subtle space-y-3">
+              <>
                 <button
                   onClick={handleGoogleLogin}
                   disabled={isLoggingIn}
-                  className="btn-secondary w-full sm:w-auto px-5 py-2.5"
+                  className="btn-secondary"
                 >
-                  {isLoggingIn ? <Loader2 size={15} className="animate-spin" /> : <GoogleIcon />}
+                  <GoogleIcon />
                   {isLoggingIn ? 'Signing in...' : 'Continue with Google'}
                 </button>
                 {authError && (
-                  <p className="text-xs text-red-700 leading-relaxed">{authError}</p>
+                  <p className="text-[12.5px] text-[#9E2A2B] leading-relaxed">{authError}</p>
                 )}
-              </div>
+              </>
             )}
-          </section>
+          </div>
+        </section>
 
-          {/* Preferences */}
-          <section className="panel divide-y divide-border-subtle">
-            <div className="p-6">
-              <h2 className="text-sm font-semibold text-ink">Preferences</h2>
-            </div>
-
-            <div className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-ink">Default mode</div>
-                <div className="text-xs text-ink-secondary">Starting format for new documents</div>
-              </div>
+        {/* Preferences */}
+        <section className="py-7 grid sm:grid-cols-3 gap-4 sm:gap-8 items-start">
+          <div>
+            <h2 className="text-[14px] font-medium text-ink">Defaults</h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 leading-relaxed">
+              Starting format for new documents.
+            </p>
+          </div>
+          <div className="sm:col-span-2 space-y-5">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[13.5px] text-ink-secondary">Document mode</span>
               <select
                 value={prefs.defaultMode}
                 onChange={(e) => setPrefs(p => ({ ...p, defaultMode: e.target.value }))}
-                className="input-field w-auto cursor-pointer"
+                className="input-field w-40 cursor-pointer"
               >
-                <option value="freelancer">Project Brief</option>
-                <option value="student">Study Plan</option>
-                <option value="auto">Auto-detect</option>
+                <option value="freelancer">Project brief</option>
+                <option value="student">Study plan</option>
+                <option value="auto">Auto</option>
               </select>
             </div>
 
-            <div className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-ink">Detail level</div>
-                <div className="text-xs text-ink-secondary">Depth of generated clauses and risks</div>
-              </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[13.5px] text-ink-secondary">Output detail</span>
               <select
                 value={prefs.detailVelocity}
                 onChange={(e) => setPrefs(p => ({ ...p, detailVelocity: e.target.value }))}
-                className="input-field w-auto cursor-pointer"
+                className="input-field w-40 cursor-pointer"
               >
                 <option value="minimum">Concise</option>
                 <option value="balanced">Balanced</option>
@@ -1759,45 +1732,36 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
               </select>
             </div>
 
-            <div className="p-6 flex items-center justify-between gap-4">
-              <div>
-                <div className="text-sm font-medium text-ink">Auto-save to history</div>
-                <div className="text-xs text-ink-secondary">Save generated briefs when signed in</div>
-              </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-[13.5px] text-ink-secondary">Auto-save to history</span>
               <button
                 type="button"
                 role="switch"
                 aria-checked={prefs.persistence}
                 onClick={() => setPrefs(p => ({ ...p, persistence: !p.persistence }))}
                 className={cn(
-                  "w-10 h-6 rounded-full transition-colors relative shrink-0 cursor-pointer",
-                  prefs.persistence ? "bg-accent" : "bg-slate-300"
+                  "w-9 h-5 rounded-full transition-colors relative shrink-0 cursor-pointer",
+                  prefs.persistence ? "bg-ink" : "bg-border-strong"
                 )}
               >
                 <span className={cn(
-                  "absolute top-1 w-4 h-4 rounded-full bg-white shadow-xs transition-transform",
-                  prefs.persistence ? "translate-x-5" : "translate-x-1"
+                  "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-xs transition-transform",
+                  prefs.persistence ? "translate-x-4" : "translate-x-0.5"
                 )} />
               </button>
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* API Key */}
-          <section className="panel p-6 space-y-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">Gemini API Key Override</h2>
-              <span className={cn(
-                "text-xs font-medium",
-                customKey ? "text-accent" : SYSTEM_KEY_ACTIVE ? "text-emerald-700" : "text-ink-muted"
-              )}>
-                {customKey ? 'Using custom browser key' : SYSTEM_KEY_ACTIVE ? 'Server key configured' : 'Using backend configuration'}
-              </span>
-            </div>
-
-            <p className="text-xs text-ink-secondary leading-relaxed">
-              Optional. Provide your own Gemini API key stored only in this browser if the server key is unavailable.
+        {/* API Key */}
+        <section className="py-7 grid sm:grid-cols-3 gap-4 sm:gap-8 items-start">
+          <div>
+            <h2 className="text-[14px] font-medium text-ink">API key override</h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 leading-relaxed">
+              Stored locally in your browser only.
             </p>
-
+          </div>
+          <div className="sm:col-span-2 space-y-2.5">
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <input
@@ -1805,7 +1769,7 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
                   placeholder="AIza..."
                   value={customKey || ''}
                   onChange={(e) => onKeyUpdate(e.target.value || null)}
-                  className="input-field font-mono pr-10"
+                  className="input-field font-mono pr-9"
                 />
                 <button
                   type="button"
@@ -1813,7 +1777,7 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink cursor-pointer"
                   aria-label={showKey ? 'Hide key' : 'Show key'}
                 >
-                  {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showKey ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
               {customKey && (
@@ -1822,35 +1786,44 @@ const SettingsPage = ({ user, customKey, onKeyUpdate }: { user: User | null; cus
                 </button>
               )}
             </div>
-          </section>
-        </div>
+            <p className="text-[12px] text-ink-muted">
+              {customKey
+                ? 'Using custom browser key.'
+                : SYSTEM_KEY_ACTIVE
+                ? 'Server key is active.'
+                : 'Using backend environment configuration.'}
+            </p>
+          </div>
+        </section>
 
-        {/* Summary Column */}
-        <aside className="panel p-6 space-y-4">
-          <h3 className="text-sm font-semibold text-ink">Workspace info</h3>
-          <dl className="space-y-3 text-xs border-t border-border-subtle pt-4">
-            <div className="flex justify-between gap-2">
+        {/* System */}
+        <section className="py-7 grid sm:grid-cols-3 gap-4 sm:gap-8 items-start">
+          <div>
+            <h2 className="text-[14px] font-medium text-ink">System</h2>
+          </div>
+          <dl className="sm:col-span-2 space-y-2 text-[13px]">
+            <div className="flex justify-between">
               <dt className="text-ink-muted">Model</dt>
-              <dd className="font-mono text-ink">gemini-3-flash</dd>
+              <dd className="font-mono text-ink-secondary">gemini-3-flash</dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-ink-muted">Storage</dt>
-              <dd className="text-ink">Firestore</dd>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Database</dt>
+              <dd className="text-ink-secondary">Firestore</dd>
             </div>
-            <div className="flex justify-between gap-2">
-              <dt className="text-ink-muted">Account ID</dt>
-              <dd className="font-mono text-ink truncate">
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Session ID</dt>
+              <dd className="font-mono text-ink-secondary">
                 {user ? `${user.uid.slice(0, 8)}…` : 'Guest'}
               </dd>
             </div>
           </dl>
-        </aside>
+        </section>
       </div>
     </div>
   );
 };
 
-// --- Admin Page ---
+// --- Admin / Analytics Page ---
 
 const AdminPage = ({ user }: { user: User | null }) => {
   const [stats, setStats] = useState<any>(null);
@@ -1880,98 +1853,95 @@ const AdminPage = ({ user }: { user: User | null }) => {
   const studentPct = distTotal > 0 ? 100 - freelancerPct : 36;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <header className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">Analytics</h1>
-        <p className="text-sm text-ink-secondary">Overview of generated briefs and platform activity.</p>
+        <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-ink">Analytics</h1>
+        <p className="text-[14px] text-ink-secondary">Brief volume and usage breakdown.</p>
       </header>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 border-y border-border-subtle divide-y md:divide-y-0 md:divide-x divide-border-subtle">
         {[
           { label: "Total briefs", value: totalTasks },
           { label: "Active users", value: activeUsers },
-          { label: "Project brief share", value: `${freelancerPct}%` },
-          { label: "Study plan share", value: `${studentPct}%` }
+          { label: "Briefs share", value: `${freelancerPct}%` },
+          { label: "Study share", value: `${studentPct}%` }
         ].map((item) => (
-          <div key={item.label} className="panel p-5 space-y-1.5">
-            <div className="text-xs text-ink-muted">{item.label}</div>
-            <div className="text-2xl font-semibold text-ink tabular-nums">{item.value}</div>
+          <div key={item.label} className="py-5 md:px-6 first:md:pl-0 last:md:pr-0 space-y-1">
+            <div className="text-[12px] text-ink-muted">{item.label}</div>
+            <div className="text-[24px] font-semibold text-ink tabular-nums tracking-[-0.02em]">{item.value}</div>
           </div>
         ))}
       </div>
 
-      <section className="panel p-6 space-y-5">
-        <h2 className="text-sm font-semibold text-ink">Request volume</h2>
-        <div className="h-64 w-full">
+      <section className="space-y-4">
+        <h2 className="text-[13px] font-medium text-ink-muted">Request volume</h2>
+        <div className="h-60 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData}>
               <defs>
-                <linearGradient id="accentArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#1E3A8A" stopOpacity={0.14} />
-                  <stop offset="95%" stopColor="#1E3A8A" stopOpacity={0} />
+                <linearGradient id="inkArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#141413" stopOpacity={0.07} />
+                  <stop offset="95%" stopColor="#141413" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748B', fontSize: 12 }} width={32} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#EAEAE6" vertical={false} />
+              <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#7C7C76', fontSize: 11 }} />
+              <YAxis axisLine={false} tickLine={false} tick={{ fill: '#7C7C76', fontSize: 11 }} width={30} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '6px',
+                  border: '1px solid #EAEAE6',
+                  borderRadius: '8px',
                   fontSize: '12px',
-                  color: '#0F172A'
+                  color: '#141413',
+                  boxShadow: '0 2px 8px rgba(20,20,19,0.05)'
                 }}
               />
-              <Area type="monotone" dataKey="load" stroke="#1E3A8A" fillOpacity={1} fill="url(#accentArea)" strokeWidth={2} />
+              <Area type="monotone" dataKey="load" stroke="#141413" fillOpacity={1} fill="url(#inkArea)" strokeWidth={1.75} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </section>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <section className="panel p-6 space-y-5">
-          <h2 className="text-sm font-semibold text-ink">Document types</h2>
+      <div className="grid md:grid-cols-2 gap-10 border-t border-border-subtle pt-8">
+        <section className="space-y-4">
+          <h2 className="text-[13px] font-medium text-ink-muted">Document types</h2>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <div className="flex justify-between text-xs text-ink-secondary">
-                <span>Project briefs</span>
+              <div className="flex justify-between text-[13px]">
+                <span className="text-ink-secondary">Project briefs</span>
                 <span className="font-mono tabular-nums text-ink">{freelancerPct}%</span>
               </div>
-              <div className="w-full h-2 bg-surface-muted rounded-full overflow-hidden">
-                <div className="h-full bg-accent rounded-full" style={{ width: `${freelancerPct}%` }} />
+              <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                <div className="h-full bg-ink rounded-full" style={{ width: `${freelancerPct}%` }} />
               </div>
             </div>
             <div className="space-y-1.5">
-              <div className="flex justify-between text-xs text-ink-secondary">
-                <span>Study plans</span>
+              <div className="flex justify-between text-[13px]">
+                <span className="text-ink-secondary">Study plans</span>
                 <span className="font-mono tabular-nums text-ink">{studentPct}%</span>
               </div>
-              <div className="w-full h-2 bg-surface-muted rounded-full overflow-hidden">
-                <div className="h-full bg-slate-500 rounded-full" style={{ width: `${studentPct}%` }} />
+              <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                <div className="h-full bg-ink-muted/60 rounded-full" style={{ width: `${studentPct}%` }} />
               </div>
             </div>
           </div>
         </section>
 
-        <section className="panel p-6 space-y-4">
-          <h2 className="text-sm font-semibold text-ink">Connected services</h2>
-          <dl className="divide-y divide-border-subtle text-sm">
-            <div className="py-2.5 flex items-center justify-between">
+        <section className="space-y-3">
+          <h2 className="text-[13px] font-medium text-ink-muted">Services</h2>
+          <dl className="divide-y divide-border-subtle text-[13px]">
+            <div className="py-2.5 flex justify-between">
               <dt className="text-ink-secondary">Gemini API</dt>
-              <dd className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                <ShieldCheck size={14} /> Active
-              </dd>
+              <dd className="text-[#1F6A4A]">Active</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between">
+            <div className="py-2.5 flex justify-between">
               <dt className="text-ink-secondary">Firestore</dt>
-              <dd className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-                <ShieldCheck size={14} /> Connected
-              </dd>
+              <dd className="text-[#1F6A4A]">Connected</dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between">
+            <div className="py-2.5 flex justify-between">
               <dt className="text-ink-secondary">Session</dt>
-              <dd className="text-xs text-ink-muted">{user ? 'Authenticated' : 'Guest'}</dd>
+              <dd className="text-ink-muted">{user ? 'Signed in' : 'Guest'}</dd>
             </div>
           </dl>
         </section>
@@ -2000,21 +1970,20 @@ class ErrorBoundary extends Component<any, any> {
     if (hasError) {
       return (
         <div className="min-h-screen bg-canvas text-ink flex items-center justify-center p-6">
-          <div className="panel p-8 max-w-md w-full space-y-5 text-center">
-            <AlertCircle size={32} className="text-red-700 mx-auto" />
+          <div className="max-w-sm w-full space-y-5 text-center">
             <div className="space-y-1.5">
-              <h1 className="text-lg font-semibold text-ink">Something went wrong</h1>
-              <p className="text-sm text-ink-secondary">
-                The application encountered an unexpected error while loading.
+              <h1 className="text-[18px] font-semibold text-ink">Unable to load page</h1>
+              <p className="text-[13.5px] text-ink-secondary">
+                Something unexpected happened while rendering the app.
               </p>
             </div>
             {error?.message && (
-              <pre className="p-3 bg-surface-muted border border-border-subtle rounded-md text-left text-xs font-mono text-ink-secondary overflow-auto">
+              <pre className="p-3 bg-surface-muted rounded-lg text-left text-[12px] font-mono text-ink-secondary overflow-auto">
                 {error.message}
               </pre>
             )}
-            <button onClick={() => window.location.reload()} className="btn-primary w-full">
-              Reload application
+            <button onClick={() => window.location.reload()} className="btn-primary">
+              Reload page
             </button>
           </div>
         </div>
@@ -2025,7 +1994,7 @@ class ErrorBoundary extends Component<any, any> {
   }
 }
 
-// --- App Entry ---
+// --- Entry ---
 
 export default function App() {
   return (

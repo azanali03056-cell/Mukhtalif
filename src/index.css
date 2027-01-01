@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Public+Sans:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -6,17 +6,18 @@
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F8FAFC;
+  --color-canvas: #FCFCFB;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
-  --color-ink: #0F172A;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748B;
-  --color-border-subtle: #E2E8F0;
-  --color-border-strong: #CBD5E1;
-  --color-accent: #1E3A8A;
-  --color-accent-hover: #1E40AF;
-  --color-accent-soft: #EFF6FF;
+  --color-surface-muted: #F4F4F1;
+  --color-surface-hover: #F7F7F5;
+  --color-ink: #141413;
+  --color-ink-secondary: #52524E;
+  --color-ink-muted: #7C7C76;
+  --color-border-subtle: #EAEAE6;
+  --color-border-strong: #D5D5CF;
+  --color-accent: #141413;
+  --color-accent-hover: #2C2C29;
+  --color-accent-soft: #F4F4F1;
 }
 
 @layer base {
@@ -26,38 +27,50 @@
   }
 
   body {
-    @apply bg-canvas text-ink font-sans antialiased selection:bg-accent/15 selection:text-accent;
+    @apply bg-canvas text-ink font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight text-ink;
+    @apply font-display text-ink;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   button, a, select, input, textarea {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/15 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas;
   }
 }
 
 @layer components {
-  .panel {
-    @apply bg-surface border border-border-subtle rounded-lg;
+  .sheet {
+    @apply bg-surface border border-border-subtle rounded-xl;
+    box-shadow: 0 1px 2px rgba(20, 20, 19, 0.03), 0 4px 16px rgba(20, 20, 19, 0.02);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-accent text-white text-sm font-medium rounded-md hover:bg-accent-hover active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 bg-ink text-white text-[13px] font-medium rounded-lg hover:bg-accent-hover active:scale-[0.99] transition-all duration-150 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface text-ink text-sm font-medium border border-border-strong rounded-md hover:bg-surface-muted active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-surface text-ink text-[13px] font-medium border border-border-subtle rounded-lg hover:bg-surface-hover hover:border-border-strong active:scale-[0.99] transition-all duration-150 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-ink-secondary text-[13px] font-medium rounded-md hover:bg-surface-muted hover:text-ink transition-colors duration-150 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface text-red-700 text-sm font-medium border border-red-200 rounded-md hover:bg-red-50 active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
+    @apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-surface text-red-700 text-[13px] font-medium border border-red-200/80 rounded-lg hover:bg-red-50/70 transition-colors duration-150 disabled:opacity-35 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
   .input-field {
-    @apply w-full bg-surface border border-border-strong rounded-md px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent transition-colors duration-150;
+    @apply w-full bg-surface border border-border-subtle rounded-lg px-3 py-2 text-[13px] text-ink placeholder:text-ink-muted/80 hover:border-border-strong focus:border-ink/40 transition-colors duration-150;
+  }
+
+  .divider {
+    @apply border-t border-border-subtle;
   }
 }
