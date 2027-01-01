@@ -1,58 +1,63 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", sans-serif;
-  
-  --color-brand-cyan: #00E5FF;
-  --color-brand-amber: #FFD600;
-  --color-brand-dark: #020204;
-  --color-brand-card: #0A0A0C;
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F5F9;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+  --color-border-subtle: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-accent: #1E3A8A;
+  --color-accent-hover: #1E40AF;
+  --color-accent-soft: #EFF6FF;
 }
 
 @layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
   body {
-    @apply bg-brand-dark text-white font-sans antialiased selection:bg-brand-cyan/20 selection:text-brand-cyan;
-    background: 
-      radial-gradient(circle at 15% 15%, rgba(0, 229, 255, 0.05) 0%, transparent 40%),
-      radial-gradient(circle at 85% 85%, rgba(255, 214, 0, 0.04) 0%, transparent 40%),
-      #020204;
+    @apply bg-canvas text-ink font-sans antialiased selection:bg-accent/15 selection:text-accent;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-display tracking-tight text-white/95;
+    @apply font-display tracking-tight text-ink;
+    text-wrap: balance;
+  }
+
+  button, a, select, input, textarea {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas;
   }
 }
 
 @layer components {
-  .glass-card {
-    @apply bg-brand-card/40 backdrop-blur-2xl border border-white/5;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8), inset 0 1px 1px 0 rgba(255, 255, 255, 0.05);
+  .panel {
+    @apply bg-surface border border-border-subtle rounded-lg;
   }
 
-  .cyan-glow {
-    box-shadow: 0 0 30px -5px rgba(0, 229, 255, 0.25);
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-accent text-white text-sm font-medium rounded-md hover:bg-accent-hover active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
-  .amber-glow {
-    box-shadow: 0 0 30px -5px rgba(255, 214, 0, 0.15);
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface text-ink text-sm font-medium border border-border-strong rounded-md hover:bg-surface-muted active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
-  .neural-border {
-    @apply border border-brand-cyan/20;
-    box-shadow: inset 0 0 15px -5px rgba(0, 229, 255, 0.1);
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-surface text-red-700 text-sm font-medium border border-red-200 rounded-md hover:bg-red-50 active:translate-y-px transition-all duration-150 disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap shrink-0 cursor-pointer;
   }
 
-  .shimmer {
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
-  }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
+  .input-field {
+    @apply w-full bg-surface border border-border-strong rounded-md px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 focus:border-accent transition-colors duration-150;
   }
 }
-
